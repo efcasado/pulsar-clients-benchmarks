@@ -38,7 +38,7 @@ services:
     build:
       context: elixir
       additional_contexts:
-        pulsar_elixir: ${PULSAR_ELIXIR:-https://github.com/efcasado/pulsar-elixir.git#37251ef3a68a580a95dc59482f42dd1d9b659a18}
+        pulsar_elixir: ${PULSAR_ELIXIR:-https://github.com/efcasado/pulsar-elixir.git#09541aa513ccd0533e524cc98083f014924c566f}
 
   go:
     <<: *client
