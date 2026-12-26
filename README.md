@@ -7,7 +7,7 @@ Compares the throughput, CPU cost and memory use of Apache Pulsar clients:
 
 ## Run
 
-You need Docker with at least 5 CPUs, 8 GiB of memory and 10 GB of free disk, and Python or [mise](https://mise.jdx.dev).
+You need Docker with at least 5 CPUs, 8 GiB of memory and 6.5 GB of free disk below 95% use, and Python or [mise](https://mise.jdx.dev).
 
 ```sh
 python3 run.py                                        # everything, into docs/results.json

@@ -23,6 +23,9 @@ CASES = {
                      "producer": 1_500_000, "consumer": 5_000_000},
 }
 
+# Bytes that the largest case writes, with some room.
+DISK_NEEDED = 6_500_000_000
+
 
 def compose(*args, **options):
     return subprocess.run(["docker", "compose", *args], cwd=ROOT, check=True, text=True, **options)
@@ -31,6 +34,15 @@ def compose(*args, **options):
 def run_client(client, config):
     output = compose("run", "--rm", "-T", client, json.dumps(config), stdout=subprocess.PIPE, timeout=1800).stdout
     return json.loads(output.splitlines()[-1])
+
+
+def check_disk():
+    """At its disk limit, in docker-compose.yml, Pulsar hangs consumers instead of failing them."""
+    output = compose("exec", "-T", "pulsar", "df", "-Pk", "/pulsar", stdout=subprocess.PIPE).stdout
+    size, _used, available = (int(kib) * 1024 for kib in output.splitlines()[-1].split()[1:4])
+    spare = available - size * 0.05
+    if spare < DISK_NEEDED:
+        raise SystemExit(f"Docker needs {(DISK_NEEDED - spare) / 1e9:.1f} GB more free disk")
 
 
 def percentile(histogram, percent):
@@ -78,6 +90,7 @@ def run_case(operation, case, clients):
     # A new broker each time, so that data does not accumulate from one repetition to the next.
     compose("up", "--detach", "--wait", "pulsar")
     try:
+        check_disk()
         if operation == "consumer":
             print(f"{case}: filling the topic", flush=True)
             run_client("go", config | {"operation": "producer", "concurrency": 1000})

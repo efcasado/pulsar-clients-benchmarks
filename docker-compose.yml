@@ -21,8 +21,8 @@ services:
       defaultRetentionSizeInMB: -1
       # Write messages to disk once, and stop before filling a disk that other containers share.
       PULSAR_PREFIX_journalWriteData: "false"
-      diskUsageThreshold: "0.90"
-      diskUsageWarnThreshold: "0.90"
+      diskUsageThreshold: "0.95"
+      diskUsageWarnThreshold: "0.95"
     # Standalone runs without a load balancer, so nothing unloads the topic during a run.
     command: >
       bash -c "bin/apply-config-from-env.py conf/standalone.conf &&
@@ -38,7 +38,7 @@ services:
     build:
       context: elixir
       additional_contexts:
-        pulsar_elixir: ${PULSAR_ELIXIR:-https://github.com/efcasado/pulsar-elixir.git#11d4fe0ac694bad047a6d64e70162c9782fcf831}
+        pulsar_elixir: ${PULSAR_ELIXIR:-https://github.com/efcasado/pulsar-elixir.git#2579a285df33cecb7957ba04750127f2eccc3253}
 
   go:
     <<: *client
