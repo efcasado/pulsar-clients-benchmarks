@@ -2,63 +2,187 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Pulsar clients benchmark</title>
+<meta name="color-scheme" content="light dark">
+<meta name="description" content="Throughput, CPU cost, memory and latency of Apache Pulsar clients for Elixir, Go and Java, measured side by side.">
+<title>Apache Pulsar clients, measured</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 3h12v2.5H2zM2 7h8v2.5H2zM2 11h5v2.5H2z' fill='%232f6f8f'/%3E%3C/svg%3E">
 <style>
-  body { max-width: 1000px; margin: 48px auto; padding: 0 24px; color: #282c2a; background: #fcfcfa; font: 15px/1.6 system-ui, sans-serif }
-  a { color: #365f50 }
-  h2 { margin-top: 32px; text-transform: capitalize }
-  .table { overflow-x: auto }
-  table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap }
-  th, td { padding: 6px 10px; border-bottom: 1px solid #dfe3df; text-align: right }
-  th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left }
-  .muted { color: #626963; font-size: 13px }
+  :root {
+    --page: #fff; --ink: #1b1f24; --muted: #5d666f; --line: #e4e7ea; --accent: #2f6f8f;
+    --serif: Charter, "Bitstream Charter", "Sitka Text", Cambria, "Noto Serif", serif;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --page: #15181b; --ink: #e4e7ea; --muted: #9aa4ad; --line: #2b3136; --accent: #68a9c9 }
+  }
+  * { box-sizing: border-box }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 18px/1.65 var(--serif); -webkit-text-size-adjust: 100% }
+  header, main, footer { max-width: 768px; margin: 0 auto; padding: 0 24px }
+  header { padding-top: 96px }
+  footer { padding-bottom: 96px }
+  h1 { margin: 0 0 24px; font-size: 42px; line-height: 1.15; letter-spacing: -.015em; text-wrap: balance }
+  h2 { margin: 88px 0 12px; font-size: 28px; line-height: 1.25; letter-spacing: -.01em }
+  h3 { margin: 52px 0 6px; font-size: 20px; line-height: 1.35 }
+  p { margin: 0 0 16px; text-wrap: pretty }
+  a { color: inherit; text-decoration-color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px }
+  a:hover { color: var(--accent) }
+  .lead { font-size: 21px; line-height: 1.55 }
+  .unit { white-space: nowrap }
+  .note { color: var(--muted); font: 14px/1.55 var(--sans) }
+  .table { margin: 20px 0 12px; overflow-x: auto }
+  table { width: 100%; border-collapse: collapse; font: 15px/1.4 var(--sans); font-variant-numeric: tabular-nums; white-space: nowrap }
+  th, td { padding: 12px 0 12px 20px; border-bottom: 1px solid var(--line); text-align: right; font-weight: 400 }
+  thead th { padding-top: 0; padding-bottom: 8px; color: var(--muted); font-size: 13px }
+  th:first-child { padding-left: 0; text-align: left }
+  tbody th, tbody .rate { font-weight: 600 }
+  .rate { width: 40% }
+  .rate div { display: grid; grid-template-columns: 72px 1fr; align-items: center; gap: 18px }
+  .version { margin-left: 6px; color: var(--muted); font-size: 13px; font-weight: 400 }
+  .bar { height: 10px; border-radius: 0 3px 3px 0; background: var(--accent) }
+  .waiting .bar { background: repeating-linear-gradient(135deg, var(--accent) 0 2px, transparent 2px 5px); box-shadow: inset 0 0 0 1px var(--accent) }
+  dl { margin: 0 }
+  dt { font-weight: 600 }
+  dd { margin: 0 0 14px }
+  @media (max-width: 640px) {
+    body { font-size: 17px }
+    header { padding-top: 56px }
+    h1 { font-size: 33px }
+    h2 { margin-top: 64px }
+    .lead { font-size: 19px }
+    table { font-size: 13px }
+    thead th { font-size: 12px }
+    th, td { padding-left: 12px }
+    .version { display: none }
+    .rate { width: auto }
+    .rate div { grid-template-columns: 1fr; gap: 6px }
+    .bar { height: 5px }
+  }
 </style>
-<h1>Pulsar clients benchmark</h1>
-<p id="about" class="muted">Loading results.json…</p>
-<main></main>
-<p><a href="https://github.com/efcasado/pulsar-clients-benchmarks">How this is measured</a> · <a href="results.json">Raw results</a></p>
+
+<header>
+  <h1>Apache Pulsar clients, measured</h1>
+  <p class="lead">How many messages can one CPU send to Pulsar, or read from it? It depends on the client. These are the results for Elixir, Go and Java.</p>
+  <p>Each client runs the same small program against a new Pulsar 5.0.2, with one CPU and <span class="unit">2 GiB</span> of memory of its own. Pulsar has four other CPUs. Messages are <span class="unit">1 KiB</span>. Queue sizes and batching are set the same for every client, and everything else is left at its default. Each figure is the median of three runs after a warmup, on an Apple M1 Pro with Docker Desktop.</p>
+  <p id="about" class="note"></p>
+</header>
+
+<main>
+  <h2>Producers</h2>
+  <p>Many senders share one producer. Each waits for Pulsar to acknowledge its message before it sends the next.</p>
+
+  <section data-operation="producer" data-case="unbatched">
+    <h3>One message at a time</h3>
+    <p>Every message leaves as soon as it is sent. This is for messages that should not wait, such as commands and notifications. There are 100 senders.</p>
+  </section>
+
+  <section data-operation="producer" data-case="batched">
+    <h3>In batches</h3>
+    <p>The producer holds messages for up to <span class="unit">5 ms</span>, and sends up to 100 of them together. This suits a steady stream, such as clicks, logs or sensor readings, where volume matters more than a few milliseconds. There are 1,000 senders.</p>
+  </section>
+
+  <section data-operation="producer" data-case="batched-zstd">
+    <h3>In compressed batches</h3>
+    <p>The same, with each batch compressed with zstd, to save on network and storage. The messages here are all zeros, which compress far better than real data, so expect less from your own.</p>
+  </section>
+
+  <h2>Consumers</h2>
+  <p>One consumer reads a topic that is already full, and acknowledges every message. Applications do this when they catch up after downtime, or process their history again.</p>
+
+  <section data-operation="consumer" data-case="unbatched">
+    <h3>One message at a time</h3>
+    <p>The messages were sent without batching, so Pulsar delivers each one by itself.</p>
+  </section>
+
+  <section data-operation="consumer" data-case="batched">
+    <h3>In batches</h3>
+    <p>Messages arrive up to 100 at a time, and the client takes each batch apart.</p>
+  </section>
+
+  <section data-operation="consumer" data-case="batched-zstd">
+    <h3>In compressed batches</h3>
+    <p>The client also decompresses each batch. Here too, real data would compress less.</p>
+  </section>
+</main>
+
+<footer>
+  <h2>Reading the tables</h2>
+  <dl>
+    <dt>Messages/s</dt>
+    <dd>Messages handled per second. A client with a striped bar left more than 10% of its CPU idle while it waited for Pulsar, so this is not the most it can do.</dd>
+    <dt>CPU per million</dt>
+    <dd>CPU time spent on a million messages. It can be compared even between clients that were waiting.</dd>
+    <dt>Memory</dt>
+    <dd>The most that the client’s container used, including its runtime.</dd>
+    <dt>p50 and p99</dt>
+    <dd>Half of the messages were acknowledged within the p50 time, and 99% within the p99 time.</dd>
+  </dl>
+  <p>This is one machine and three runs, so trust the large differences and not the small ones. Pulsar runs without its journal, which makes acknowledgements faster than in a durable setup.</p>
+  <p>These benchmarks are maintained by the author of pulsar-elixir. The programs for
+    <a href="https://github.com/efcasado/pulsar-clients-benchmarks/blob/main/elixir/benchmark.exs">Elixir</a>,
+    <a href="https://github.com/efcasado/pulsar-clients-benchmarks/blob/main/go/main.go">Go</a> and
+    <a href="https://github.com/efcasado/pulsar-clients-benchmarks/blob/main/java/Benchmark.java">Java</a>
+    are short. If one of them does not do its client justice, please <a href="https://github.com/efcasado/pulsar-clients-benchmarks/issues">open an issue</a>.</p>
+  <p class="note"><a href="https://github.com/efcasado/pulsar-clients-benchmarks">Source and instructions</a> · <a href="results.json">Raw results</a></p>
+</footer>
+
 <script type="module">
-  const { date, docker, elixir_source, runs } = await (await fetch("results.json")).json();
-  const median = (group, field) => {
-    const sorted = group.map(run => run[field]).filter(value => value != null).sort((a, b) => a - b);
-    return sorted.length ? (sorted[(sorted.length - 1) >> 1] + sorted[sorted.length >> 1]) / 2 : null;
-  };
-  const number = digits => value => value.toLocaleString("en", { minimumFractionDigits: digits, maximumFractionDigits: digits });
-  const percent = value => number(1)(value * 100) + "%";
+  const names = { elixir: "pulsar-elixir", go: "Go", java: "Java" };
+  const number = (value, digits = 0) => value.toLocaleString("en", { minimumFractionDigits: digits, maximumFractionDigits: digits });
   const columns = [
-    ["Messages/s", "messages_per_second", number(0)],
-    ["Jitter", "jitter", percent],
-    ["CPU s per 1M", "cpu_seconds_per_million", number(2)],
-    ["CPU used", "cpu_used", percent],
-    ["Peak MiB", "memory_mib", number(0)],
-    ["p50 ms", "p50_ms", number(2)],
-    ["p99 ms", "p99_ms", number(2)],
+    ["CPU per million", "cpu_seconds_per_million", value => `${number(value, 1)} s`],
+    ["Memory", "memory_mib", value => `${number(value)} MiB`],
+    ["p50", "p50_ms", value => `${number(value, 1)} ms`],
+    ["p99", "p99_ms", value => `${number(value, 1)} ms`],
   ];
-  const element = (tag, ...children) => {
-    const node = document.createElement(tag);
+
+  const median = (runs, field) => {
+    const sorted = runs.map(run => run[field]).sort((a, b) => a - b);
+    return (sorted[(sorted.length - 1) >> 1] + sorted[sorted.length >> 1]) / 2;
+  };
+  const element = (tag, properties, ...children) => {
+    const node = Object.assign(document.createElement(tag), properties);
     node.append(...children);
     return node;
   };
 
-  document.querySelector("#about").textContent =
-    `${date} · ${docker.OperatingSystem} ${docker.ServerVersion}, ${docker.Architecture}, ${docker.NCPU} CPUs` +
-    ` · pulsar-elixir built from ${elixir_source} · medians of each client's runs`;
+  function table(runs) {
+    const clients = [...Map.groupBy(runs, run => run.client).values()]
+      .map(own => ({ own, rate: median(own, "messages_per_second") }))
+      .sort((a, b) => b.rate - a.rate);
+    const shown = columns.filter(([, field]) => field in runs[0]);
+    const heading = title => element("th", { scope: "col" }, title);
+    const waiting = own => median(own, "cpu_used") < 0.9;
 
-  for (const [operation, own] of Map.groupBy(runs, run => run.operation)) {
-    const shown = columns.filter(([, field]) => own.some(run => run[field] != null));
-    const table = element("table", element("tr", ...["Case", "Client", ...shown.map(([title]) => title), "Limited by"].map(title => element("th", title))));
-    for (const group of Map.groupBy(own, run => `${run.case} ${run.client}`).values()) {
-      const { case: name, client, version } = group[0];
-      const limits = [...new Set(group.map(run => run.limited_by))].sort().join("/");
-      const cells = shown.map(([, field, format]) => {
-        const value = median(group, field);
-        return value == null ? "–" : format(value);
-      });
-      table.append(element("tr", ...[name, `${client} ${version}`, ...cells, limits].map(cell => element("td", cell))));
+    const head = element("tr", {}, heading("Client"),
+      element("th", { scope: "col", className: "rate" }, element("div", {}, "Messages/s")),
+      ...shown.map(([title]) => heading(title)));
+    const rows = clients.map(({ own, rate }) => {
+      const { client, version } = own[0];
+      const bar = element("span", { className: "bar", title: `Each run: ${own.map(run => number(run.messages_per_second)).join(", ")}` });
+      bar.style.width = `${100 * rate / clients[0].rate}%`;
+      return element("tr", { className: waiting(own) ? "waiting" : "" },
+        element("th", { scope: "row" }, names[client] ?? client, element("span", { className: "version" }, version)),
+        element("td", { className: "rate" }, element("div", {}, number(rate), bar)),
+        ...shown.map(([, field, format]) => element("td", {}, format(median(own, field)))));
+    });
+    const wrapper = element("div", { className: "table" },
+      element("table", {}, element("thead", {}, head), element("tbody", {}, ...rows)));
+    const note = "Striped: this client was waiting for Pulsar, and might go faster with a faster one.";
+    return clients.some(({ own }) => waiting(own)) ? [wrapper, element("p", { className: "note" }, note)] : [wrapper];
+  }
+
+  const about = document.querySelector("#about");
+  try {
+    const { date, runs } = await (await fetch("results.json")).json();
+    about.textContent = `Last measured on ${new Date(date).toLocaleDateString("en", { dateStyle: "long", timeZone: "UTC" })}.`;
+    for (const section of document.querySelectorAll("section")) {
+      const { operation, case: name } = section.dataset;
+      const own = runs.filter(run => run.operation === operation && run.case === name);
+      section.append(...own.length ? table(own) : [element("p", { className: "note" }, "Not measured in this run.")]);
     }
-    const wrapper = element("div", table);
-    wrapper.className = "table";
-    document.querySelector("main").append(element("h2", operation), wrapper);
+  } catch (error) {
+    about.textContent = "The results could not be loaded.";
+    throw error;
   }
 </script>
 </html>
