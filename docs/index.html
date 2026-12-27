@@ -141,7 +141,7 @@
     <dt><a href="https://hex.pm/packages/pulsar_ex">pulsar_ex</a></dt>
     <dd>It does not support zstd, and cannot wait less than <span class="unit">10 ms</span> to fill a batch. Its consumer takes messages from its queue at intervals, set here to the shortest it allows, so it is often waiting for the next one.</dd>
     <dt><a href="https://github.com/emqx/pulsar-client-erl">pulsar-client-erl</a></dt>
-    <dd>It does not support zstd either. It sends whatever messages are waiting, up to a full batch, and acknowledges a batch at once. Every producer and consumer opens its own connection for each partition, so two cannot share one.</dd>
+    <dd>It does not support zstd either. Its producer sends whatever messages are waiting, up to a full batch. Its consumer hands over the payloads of a batch together, without each message’s key and properties, and acknowledges them at once. Every producer and consumer opens its own connection for each partition, so two cannot share one.</dd>
   </dl>
   <p>Two more are left out. <a href="https://hex.pm/packages/stargate">stargate</a> uses Pulsar’s WebSocket API instead of its binary protocol, and had its last release in 2022. <a href="https://hex.pm/packages/pulserl">pulserl</a> had its last in 2020.</p>
 
