@@ -28,6 +28,7 @@
   a:hover { color: var(--accent) }
   .lead { font-size: 21px; line-height: 1.55 }
   .unit { white-space: nowrap }
+  .change { display: block; color: var(--muted); font-size: 13px }
   .note { color: var(--muted); font: 14px/1.55 var(--sans) }
   .table { margin: 20px 0 12px; overflow-x: auto }
   table { width: 100%; border-collapse: collapse; font: 15px/1.4 var(--sans); font-variant-numeric: tabular-nums; white-space: nowrap }
@@ -40,6 +41,8 @@
   .version { margin-left: 6px; color: var(--muted); font-size: 13px; font-weight: 400 }
   .bar { height: 10px; border-radius: 0 3px 3px 0; background: var(--accent) }
   .waiting .bar { background: repeating-linear-gradient(135deg, var(--accent) 0 2px, transparent 2px 5px); box-shadow: inset 0 0 0 1px var(--accent) }
+  .setups tbody > tr > * { vertical-align: baseline }
+  .setups thead th { white-space: normal; vertical-align: bottom; line-height: 1.3 }
   dl { margin: 0 }
   dt { font-weight: 600 }
   dd { margin: 0 0 14px }
@@ -53,6 +56,7 @@
     thead th { font-size: 12px }
     th, td { padding-left: 12px }
     .version { display: none }
+    .setups th + th, .setups td { padding-left: 7px }
     .rate { width: auto }
     .rate div { grid-template-columns: 1fr; gap: 6px }
     .bar { height: 5px }
@@ -62,7 +66,7 @@
 <header>
   <h1>Apache Pulsar clients, measured</h1>
   <p class="lead">How many messages can one CPU send to Pulsar, or read from it? It depends on the client. These are the results for Elixir, Go and Java.</p>
-  <p>Each client runs the same small program against a new Pulsar 5.0.2, with one CPU and <span class="unit">2 GiB</span> of memory of its own. Pulsar has four other CPUs. Messages are <span class="unit">1 KiB</span>. Queue sizes and batching are set the same for every client, and everything else is left at its default. Each figure is the median of three runs after a warmup, on an Apple M1 Pro with Docker Desktop.</p>
+  <p>Each client runs the same small program against a new Pulsar 5.0.2, with one CPU and <span class="unit">2 GiB</span> of memory of its own. Pulsar has four other CPUs. Messages are JSON events of <span class="unit">1 KiB</span>. Queue sizes and batching are set the same for every client, and everything else is left at its default. Each figure is the median of three runs after a warmup, on an Apple M1 Pro with Docker Desktop.</p>
   <p id="about" class="note"></p>
 </header>
 
@@ -82,7 +86,12 @@
 
   <section data-operation="producer" data-case="batched-zstd">
     <h3>In compressed batches</h3>
-    <p>The same, with each batch compressed with zstd, to save on network and storage. The messages here are all zeros, which compress far better than real data, so expect less from your own.</p>
+    <p>The same, with each batch compressed with zstd, to save on network and storage. These events shrink to about a fifth of their size.</p>
+  </section>
+
+  <section data-operation="producer" data-scaling>
+    <h3>Scaling out</h3>
+    <p>When one producer is not enough, an application can add another, give each its own connection, or split the topic into partitions. This table shows messages per second with four CPUs for each client, because one leaves nothing to run in parallel. There are 2,000 senders in every column, and messages go in batches.</p>
   </section>
 
   <h2>Consumers</h2>
@@ -100,7 +109,12 @@
 
   <section data-operation="consumer" data-case="batched-zstd">
     <h3>In compressed batches</h3>
-    <p>The client also decompresses each batch. Here too, real data would compress less.</p>
+    <p>The client also decompresses each batch.</p>
+  </section>
+
+  <section data-operation="consumer" data-scaling>
+    <h3>Scaling out</h3>
+    <p>The same choices for a consumer that falls behind, again with four CPUs and messages in batches. Two consumers share one subscription, so each message goes to one of them.</p>
   </section>
 </main>
 
@@ -115,6 +129,8 @@
     <dd>The most that the client’s container used, including its runtime.</dd>
     <dt>p50 and p99</dt>
     <dd>Half of the messages were acknowledged within the p50 time, and 99% within the p99 time.</dd>
+    <dt>Scaling out</dt>
+    <dd>Messages per second, and how that compares with the same client’s first column. A client only gains when what it adds was the limit, so ×1.0 can also mean that Pulsar was.</dd>
   </dl>
   <p>This is one machine and three runs, so trust the large differences and not the small ones. Pulsar runs without its journal, which makes acknowledgements faster than in a durable setup.</p>
   <p>These benchmarks are maintained by the author of pulsar-elixir. The programs for
@@ -171,14 +187,37 @@
     return clients.some(({ own }) => waiting(own)) ? [wrapper, element("p", { className: "note" }, note)] : [wrapper];
   }
 
+  const setups = {
+    "scaling-one": "One",
+    "scaling-workers": "Two, sharing a connection",
+    "scaling-connections": "Two, a connection each",
+    "scaling-partitions": "One, on two partitions",
+  };
+
+  function scaling(runs) {
+    const heading = title => element("th", { scope: "col" }, title);
+    const rows = [...Map.groupBy(runs, run => run.client).values()].map(own => {
+      const rates = Object.keys(setups).map(name =>
+        median(own.filter(run => run.case === name), "messages_per_second"));
+      const { client, version } = own[0];
+      return { best: Math.max(...rates), row: element("tr", {},
+        element("th", { scope: "row" }, names[client] ?? client, element("span", { className: "version" }, version)),
+        ...rates.map((rate, i) => element("td", {}, number(rate),
+          element("span", { className: "change" }, i ? `×${number(rate / rates[0], 1)}` : "\u00a0")))) };
+    }).sort((a, b) => b.best - a.best).map(({ row }) => row);
+    const head = element("tr", {}, heading("Client"), ...Object.values(setups).map(heading));
+    return [element("div", { className: "table setups" },
+      element("table", {}, element("thead", {}, head), element("tbody", {}, ...rows)))];
+  }
+
   const about = document.querySelector("#about");
   try {
     const { date, runs } = await (await fetch("results.json")).json();
     about.textContent = `Last measured on ${new Date(date).toLocaleDateString("en", { dateStyle: "long", timeZone: "UTC" })}.`;
     for (const section of document.querySelectorAll("section")) {
       const { operation, case: name } = section.dataset;
-      const own = runs.filter(run => run.operation === operation && run.case === name);
-      section.append(...own.length ? table(own) : [element("p", { className: "note" }, "Not measured in this run.")]);
+      const own = runs.filter(run => run.operation === operation && (name ? run.case === name : run.case in setups));
+      section.append(...own.length ? (name ? table : scaling)(own) : [element("p", { className: "note" }, "Not measured in this run.")]);
     }
   } catch (error) {
     about.textContent = "The results could not be loaded.";

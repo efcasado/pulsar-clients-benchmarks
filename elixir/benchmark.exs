@@ -1,22 +1,16 @@
 defmodule Measurement do
   @moduledoc false
-  defstruct [:started, :cpu, per_second: %{}, latency: []]
+  defstruct [:started, :cpu]
 
   def start, do: %__MODULE__{cpu: cpu_us(), started: now()}
 
-  def count(m, messages) do
-    second = div(now() - m.started, 1_000_000)
-    %{m | per_second: Map.update(m.per_second, second, messages, &(&1 + messages))}
-  end
-
-  def finish(m) do
+  def finish(m, latency \\ []) do
     %{
       version: to_string(Application.spec(:pulsar, :vsn)),
       duration_us: now() - m.started,
       cpu_us: cpu_us() - m.cpu,
       memory_peak: "/sys/fs/cgroup/memory.peak" |> File.read!() |> String.trim() |> String.to_integer(),
-      per_second: m.per_second,
-      latency_us: m.latency
+      latency_us: latency
     }
   end
 
@@ -32,25 +26,18 @@ defmodule Drain do
   @moduledoc false
   use Pulsar.Consumer.Callback
 
-  def init(config, _context), do: {:ok, %{config: config, seen: 0, measurement: nil}}
+  def init(state, _context), do: {:ok, state}
 
-  def handle_message(message, %{config: c} = state) do
-    true = byte_size(message.payload) == c["size"]
-    state = %{state | seen: state.seen + 1}
-    measured = state.seen - c["warmup"]
+  def handle_message(message, %{size: size, warmup: warmup, total: total} = state) do
+    ^size = byte_size(message.payload)
 
-    cond do
-      measured == 0 ->
-        {:ok, %{state | measurement: Measurement.start()}}
-
-      measured > 0 and rem(measured, 100) == 0 ->
-        measurement = Measurement.count(state.measurement, 100)
-        if measured == c["messages"], do: send(c.parent, {:result, Measurement.finish(measurement)})
-        {:ok, %{state | measurement: measurement}}
-
-      true ->
-        {:ok, state}
+    case :atomics.add_get(state.handled, 1, 1) do
+      ^warmup -> send(state.parent, :warm)
+      ^total -> send(state.parent, :done)
+      _ -> :ok
     end
+
+    {:ok, state}
   end
 end
 
@@ -59,65 +46,97 @@ defmodule Benchmark do
   def run(%{"operation" => "consumer"} = c) do
     queue = c["receiver_queue"]
 
-    {:ok, _consumer} =
-      Pulsar.Consumer.start(c["topic"], c["subscription"], Drain,
-        subscription_type: :shared,
-        initial_position: :earliest,
-        flow_initial: queue,
-        flow_threshold: div(queue, 2),
-        flow_refill: div(queue, 2),
-        init_args: Map.put(c, :parent, self())
-      )
+    state = %{
+      size: c["size"],
+      warmup: c["warmup"],
+      total: c["warmup"] + c["messages"],
+      handled: :atomics.new(1, []),
+      parent: self()
+    }
 
-    receive do: ({:result, result} -> result)
+    for worker <- 1..c["workers"] do
+      {:ok, _consumer} =
+        Pulsar.Consumer.start(c["topic"], c["subscription"], Drain,
+          name: :"consumer_#{worker}",
+          client: client(worker, c),
+          subscription_type: :shared,
+          initial_position: :earliest,
+          flow_initial: queue,
+          flow_threshold: div(queue, 2),
+          flow_refill: div(queue, 2),
+          init_args: state
+        )
+    end
+
+    receive do: (:warm -> :ok)
+    measurement = Measurement.start()
+    receive do: (:done -> Measurement.finish(measurement))
   end
 
   def run(%{"operation" => "producer"} = c) do
-    {:ok, _producer} =
-      Pulsar.Producer.start(c["topic"],
-        name: :producer,
-        batch_enabled: c["batching"],
-        batch_size: c["batch_size"],
-        flush_interval: c["batch_delay_ms"],
-        compression: String.to_existing_atom(c["compression"]),
-        max_pending_messages: c["concurrency"]
-      )
+    producers =
+      for worker <- 1..c["workers"] do
+        producer = :"producer_#{worker}"
+        client = client(worker, c)
 
-    :ok = Pulsar.Producer.await_ready(:producer, timeout: 60_000)
-    send_all(c["warmup"], c)
-    c["messages"] |> send_all(c) |> Measurement.finish()
+        {:ok, _producer} =
+          Pulsar.Producer.start(c["topic"],
+            name: producer,
+            client: client,
+            batch_enabled: c["batching"],
+            batch_size: c["batch_size"],
+            flush_interval: c["batch_delay_ms"],
+            compression: String.to_existing_atom(c["compression"]),
+            max_pending_messages: c["concurrency"]
+          )
+
+        :ok = Pulsar.Producer.await_ready(producer, client: client, timeout: 60_000)
+        {producer, client}
+      end
+
+    size = c["size"]
+    payloads = for <<payload::binary-size(^size) <- IO.binread(:stdio, :eof)>>, do: payload
+    senders = Enum.zip([1..c["concurrency"], Stream.cycle(producers), Stream.cycle(payloads)])
+
+    send_all(c["warmup"], senders, c)
+    measurement = Measurement.start()
+    latency = send_all(c["messages"], senders, c)
+    Measurement.finish(measurement, latency)
   end
 
-  # Each of the concurrent senders waits for its message to be acknowledged before sending the next.
-  defp send_all(messages, c) do
-    payload = :binary.copy(<<0>>, c["size"])
-    latency_every = c["latency_every"]
-    measurement = Measurement.start()
+  def client(worker, c), do: :"client_#{rem(worker, c["connections"])}"
 
-    latency =
-      1..c["concurrency"]
-      |> Enum.map(fn sender ->
-        Task.async(fn ->
-          Enum.reduce(1..div(messages, c["concurrency"]), [], fn i, latency ->
-            if rem(sender + i, latency_every) == 0 do
-              before = Measurement.now()
-              {:ok, _id} = Pulsar.Producer.send(:producer, payload)
-              [Measurement.now() - before | latency]
-            else
-              {:ok, _id} = Pulsar.Producer.send(:producer, payload)
-              latency
-            end
-          end)
+  # Each of the concurrent senders waits for its message to be acknowledged before sending the next.
+  defp send_all(messages, senders, c) do
+    latency_every = c["latency_every"]
+
+    senders
+    |> Enum.map(fn {sender, {producer, client}, payload} ->
+      Task.async(fn ->
+        Enum.reduce(1..div(messages, c["concurrency"]), [], fn i, latency ->
+          if rem(sender + i, latency_every) == 0 do
+            before = Measurement.now()
+            {:ok, _id} = Pulsar.Producer.send(producer, payload, client: client)
+            [Measurement.now() - before | latency]
+          else
+            {:ok, _id} = Pulsar.Producer.send(producer, payload, client: client)
+            latency
+          end
         end)
       end)
-      |> Task.await_many(:infinity)
-      |> Enum.concat()
-
-    %{measurement | latency: latency}
+    end)
+    |> Task.await_many(:infinity)
+    |> Enum.concat()
   end
 end
 
 Logger.configure(level: :warning)
 [config] = System.argv()
-{:ok, _client} = Pulsar.Client.start_link(host: "pulsar://pulsar:6650")
-config |> JSON.decode!() |> Benchmark.run() |> JSON.encode!() |> IO.puts()
+config = JSON.decode!(config)
+
+# A client opens one connection to the broker.
+for n <- 1..config["connections"] do
+  {:ok, _client} = Pulsar.Client.start_link(name: Benchmark.client(n, config), host: "pulsar://pulsar:6650")
+end
+
+config |> Benchmark.run() |> JSON.encode!() |> IO.puts()
