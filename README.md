@@ -23,13 +23,18 @@ PULSAR_ELIXIR=../pulsar-elixir python3 run.py --clients elixir
 PULSAR_ELIXIR=https://github.com/efcasado/pulsar-elixir.git#v4.0.0 python3 run.py --clients elixir
 ```
 
-The run stops at the first failure and writes results only when it completes. To see them as a page:
+The run stops at the first failure and writes results only when it completes.
+
+GitHub Pages publishes the `docs` folder of `main` at
+[efcasado.github.io/pulsar-clients-benchmarks](https://efcasado.github.io/pulsar-clients-benchmarks/).
+To see your own results on the same page:
 
 ```sh
 python3 -m http.server --directory docs
 ```
 
-GitHub Pages can publish the same page from the `docs` folder of `main`.
+The page reads its figures and their date from `results.json`. Its text describes the settings and
+the machine, so change `docs/index.html` when those change.
 
 ## How it works
 
@@ -56,6 +61,9 @@ and client settings are at the top of `run.py`. To add a client, add its program
 `docker-compose.yml`, and its name in `run.py`.
 
 ## Reading the results
+
+`run.py` records these for each run. The page leaves out jitter and marks a client that was limited
+by the broker with a striped bar.
 
 | Column | Meaning |
 |---|---|
