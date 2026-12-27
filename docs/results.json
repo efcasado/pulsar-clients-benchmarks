@@ -1,5 +1,5 @@
 {
- "date": "2026-12-27T13:48:35+00:00",
+ "pulsar": "apachepulsar/pulsar:5.0.2",
  "docker": {
   "ServerVersion": "29.9.3",
   "OperatingSystem": "Docker Desktop",
@@ -7,7 +7,6 @@
   "NCPU": 10,
   "MemTotal": 16745758720
  },
- "elixir_source": "https://github.com/efcasado/pulsar-elixir.git#cb187c4c6bdfe519641daf578884949486efe319",
  "settings": {
   "size": 1024,
   "receiver_queue": 1000,
@@ -107,26 +106,6 @@
   {
    "operation": "consumer",
    "case": "unbatched",
-   "client": "elixir",
-   "version": "cb187c4",
-   "messages_per_second": 137337,
-   "per_second": [
-    136469,
-    135413,
-    140169,
-    139602,
-    138729,
-    134782
-   ],
-   "jitter": 0.015,
-   "cpu_seconds_per_million": 7.26,
-   "cpu_used": 1.0,
-   "memory_mib": 97,
-   "limited_by": "cpu"
-  },
-  {
-   "operation": "consumer",
-   "case": "unbatched",
    "client": "pulsar_ex",
    "version": "0.15.0",
    "messages_per_second": 46484,
@@ -156,7 +135,8 @@
    "cpu_seconds_per_million": 14.12,
    "cpu_used": 0.66,
    "memory_mib": 231,
-   "limited_by": "waiting"
+   "limited_by": "waiting",
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -182,7 +162,8 @@
    "cpu_seconds_per_million": 13.733,
    "cpu_used": 1.0,
    "memory_mib": 103,
-   "limited_by": "cpu"
+   "limited_by": "cpu",
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -200,7 +181,8 @@
    "cpu_seconds_per_million": 4.883,
    "cpu_used": 0.86,
    "memory_mib": 28,
-   "limited_by": "waiting"
+   "limited_by": "waiting",
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -221,7 +203,8 @@
    "cpu_seconds_per_million": 6.738,
    "cpu_used": 0.8,
    "memory_mib": 145,
-   "limited_by": "waiting"
+   "limited_by": "waiting",
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -255,7 +238,8 @@
    "cpu_seconds_per_million": 14.302,
    "cpu_used": 0.66,
    "memory_mib": 226,
-   "limited_by": "waiting"
+   "limited_by": "waiting",
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -281,7 +265,8 @@
    "cpu_seconds_per_million": 13.69,
    "cpu_used": 1.0,
    "memory_mib": 104,
-   "limited_by": "cpu"
+   "limited_by": "cpu",
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -299,7 +284,8 @@
    "cpu_seconds_per_million": 4.27,
    "cpu_used": 0.82,
    "memory_mib": 19,
-   "limited_by": "waiting"
+   "limited_by": "waiting",
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -321,28 +307,8 @@
    "cpu_seconds_per_million": 6.662,
    "cpu_used": 0.8,
    "memory_mib": 145,
-   "limited_by": "waiting"
-  },
-  {
-   "operation": "consumer",
-   "case": "unbatched",
-   "client": "elixir",
-   "version": "cb187c4",
-   "messages_per_second": 138429,
-   "per_second": [
-    136055,
-    136504,
-    139775,
-    140002,
-    140985,
-    138381,
-    137329
-   ],
-   "jitter": 0.013,
-   "cpu_seconds_per_million": 7.214,
-   "cpu_used": 1.0,
-   "memory_mib": 99,
-   "limited_by": "cpu"
+   "limited_by": "waiting",
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -369,7 +335,8 @@
    "cpu_seconds_per_million": 13.929,
    "cpu_used": 1.0,
    "memory_mib": 103,
-   "limited_by": "cpu"
+   "limited_by": "cpu",
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -387,7 +354,8 @@
    "cpu_seconds_per_million": 4.669,
    "cpu_used": 0.86,
    "memory_mib": 20,
-   "limited_by": "waiting"
+   "limited_by": "waiting",
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -408,27 +376,8 @@
    "cpu_seconds_per_million": 6.577,
    "cpu_used": 0.81,
    "memory_mib": 145,
-   "limited_by": "waiting"
-  },
-  {
-   "operation": "consumer",
-   "case": "unbatched",
-   "client": "elixir",
-   "version": "cb187c4",
-   "messages_per_second": 139225,
-   "per_second": [
-    139768,
-    141748,
-    137198,
-    141081,
-    137876,
-    139033
-   ],
-   "jitter": 0.012,
-   "cpu_seconds_per_million": 7.173,
-   "cpu_used": 1.0,
-   "memory_mib": 102,
-   "limited_by": "cpu"
+   "limited_by": "waiting",
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -462,32 +411,8 @@
    "cpu_seconds_per_million": 13.903,
    "cpu_used": 0.65,
    "memory_mib": 230,
-   "limited_by": "waiting"
-  },
-  {
-   "operation": "consumer",
-   "case": "batched",
-   "client": "elixir",
-   "version": "cb187c4",
-   "messages_per_second": 338708,
-   "per_second": [
-    281902,
-    321376,
-    327857,
-    322967,
-    335795,
-    349860,
-    325878,
-    341649,
-    354432,
-    359296,
-    355495
-   ],
-   "jitter": 0.063,
-   "cpu_seconds_per_million": 2.169,
-   "cpu_used": 0.73,
-   "memory_mib": 98,
-   "limited_by": "waiting"
+   "limited_by": "waiting",
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -579,7 +504,8 @@
    "cpu_seconds_per_million": 17.557,
    "cpu_used": 0.88,
    "memory_mib": 153,
-   "limited_by": "waiting"
+   "limited_by": "waiting",
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -601,7 +527,8 @@
    "cpu_seconds_per_million": 0.844,
    "cpu_used": 0.39,
    "memory_mib": 111,
-   "limited_by": "waiting"
+   "limited_by": "waiting",
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -626,7 +553,8 @@
    "cpu_seconds_per_million": 2.031,
    "cpu_used": 0.69,
    "memory_mib": 26,
-   "limited_by": "waiting"
+   "limited_by": "waiting",
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -663,7 +591,8 @@
    "cpu_seconds_per_million": 5.9,
    "cpu_used": 0.97,
    "memory_mib": 175,
-   "limited_by": "cpu"
+   "limited_by": "cpu",
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -756,7 +685,8 @@
    "cpu_seconds_per_million": 17.597,
    "cpu_used": 0.88,
    "memory_mib": 149,
-   "limited_by": "waiting"
+   "limited_by": "waiting",
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -778,7 +708,8 @@
    "cpu_seconds_per_million": 0.864,
    "cpu_used": 0.39,
    "memory_mib": 111,
-   "limited_by": "waiting"
+   "limited_by": "waiting",
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -802,7 +733,8 @@
    "cpu_seconds_per_million": 2.006,
    "cpu_used": 0.71,
    "memory_mib": 24,
-   "limited_by": "waiting"
+   "limited_by": "waiting",
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -840,31 +772,8 @@
    "cpu_seconds_per_million": 6.075,
    "cpu_used": 0.97,
    "memory_mib": 182,
-   "limited_by": "cpu"
-  },
-  {
-   "operation": "consumer",
-   "case": "batched",
-   "client": "elixir",
-   "version": "cb187c4",
-   "messages_per_second": 341816,
-   "per_second": [
-    339916,
-    333083,
-    318380,
-    345894,
-    336184,
-    333302,
-    337687,
-    359522,
-    348649,
-    348698
-   ],
-   "jitter": 0.031,
-   "cpu_seconds_per_million": 2.15,
-   "cpu_used": 0.73,
-   "memory_mib": 102,
-   "limited_by": "waiting"
+   "limited_by": "cpu",
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -885,7 +794,8 @@
    "cpu_seconds_per_million": 0.848,
    "cpu_used": 0.4,
    "memory_mib": 100,
-   "limited_by": "waiting"
+   "limited_by": "waiting",
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -909,7 +819,8 @@
    "cpu_seconds_per_million": 2.018,
    "cpu_used": 0.7,
    "memory_mib": 24,
-   "limited_by": "waiting"
+   "limited_by": "waiting",
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -946,31 +857,8 @@
    "cpu_seconds_per_million": 5.96,
    "cpu_used": 0.97,
    "memory_mib": 174,
-   "limited_by": "cpu"
-  },
-  {
-   "operation": "consumer",
-   "case": "batched",
-   "client": "elixir",
-   "version": "cb187c4",
-   "messages_per_second": 360283,
-   "per_second": [
-    352012,
-    366991,
-    348030,
-    369166,
-    358475,
-    353997,
-    366517,
-    364173,
-    362273,
-    360120
-   ],
-   "jitter": 0.018,
-   "cpu_seconds_per_million": 2.078,
-   "cpu_used": 0.75,
-   "memory_mib": 106,
-   "limited_by": "waiting"
+   "limited_by": "cpu",
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -1062,29 +950,8 @@
    "cpu_seconds_per_million": 17.507,
    "cpu_used": 0.88,
    "memory_mib": 149,
-   "limited_by": "waiting"
-  },
-  {
-   "operation": "consumer",
-   "case": "batched-zstd",
-   "client": "elixir",
-   "version": "cb187c4",
-   "messages_per_second": 423046,
-   "per_second": [
-    431133,
-    420056,
-    409169,
-    412403,
-    424230,
-    417500,
-    424859,
-    434785
-   ],
-   "jitter": 0.019,
-   "cpu_seconds_per_million": 2.262,
-   "cpu_used": 0.96,
-   "memory_mib": 104,
-   "limited_by": "cpu"
+   "limited_by": "waiting",
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -1107,7 +974,8 @@
    "cpu_seconds_per_million": 2.153,
    "cpu_used": 0.93,
    "memory_mib": 25,
-   "limited_by": "cpu"
+   "limited_by": "cpu",
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -1135,7 +1003,8 @@
    "cpu_seconds_per_million": 3.534,
    "cpu_used": 0.94,
    "memory_mib": 170,
-   "limited_by": "cpu"
+   "limited_by": "cpu",
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -1158,7 +1027,8 @@
    "cpu_seconds_per_million": 2.298,
    "cpu_used": 0.92,
    "memory_mib": 24,
-   "limited_by": "cpu"
+   "limited_by": "cpu",
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -1186,29 +1056,8 @@
    "cpu_seconds_per_million": 3.546,
    "cpu_used": 0.93,
    "memory_mib": 154,
-   "limited_by": "cpu"
-  },
-  {
-   "operation": "consumer",
-   "case": "batched-zstd",
-   "client": "elixir",
-   "version": "cb187c4",
-   "messages_per_second": 427406,
-   "per_second": [
-    424169,
-    424947,
-    420605,
-    416093,
-    430349,
-    433458,
-    428563,
-    442494
-   ],
-   "jitter": 0.018,
-   "cpu_seconds_per_million": 2.252,
-   "cpu_used": 0.96,
-   "memory_mib": 97,
-   "limited_by": "cpu"
+   "limited_by": "cpu",
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -1231,7 +1080,8 @@
    "cpu_seconds_per_million": 2.271,
    "cpu_used": 0.92,
    "memory_mib": 23,
-   "limited_by": "cpu"
+   "limited_by": "cpu",
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -1259,53 +1109,8 @@
    "cpu_seconds_per_million": 3.583,
    "cpu_used": 0.93,
    "memory_mib": 151,
-   "limited_by": "cpu"
-  },
-  {
-   "operation": "consumer",
-   "case": "batched-zstd",
-   "client": "elixir",
-   "version": "cb187c4",
-   "messages_per_second": 429052,
-   "per_second": [
-    432309,
-    434902,
-    421148,
-    430867,
-    412657,
-    440893,
-    422567,
-    436382
-   ],
-   "jitter": 0.02,
-   "cpu_seconds_per_million": 2.256,
-   "cpu_used": 0.97,
-   "memory_mib": 99,
-   "limited_by": "cpu"
-  },
-  {
-   "operation": "consumer",
-   "case": "scaling-one",
-   "client": "elixir",
-   "version": "cb187c4",
-   "messages_per_second": 341336,
-   "per_second": [
-    307964,
-    332549,
-    342587,
-    335950,
-    340820,
-    336277,
-    331657,
-    361640,
-    358110,
-    337194,
-    345935
-   ],
-   "jitter": 0.04,
-   "cpu_seconds_per_million": 2.144,
-   "cpu_used": 0.73,
-   "memory_mib": 111
+   "limited_by": "cpu",
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -1396,7 +1201,8 @@
    "jitter": 0.027,
    "cpu_seconds_per_million": 19.349,
    "cpu_used": 0.97,
-   "memory_mib": 175
+   "memory_mib": 175,
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -1416,7 +1222,8 @@
    "jitter": 0.051,
    "cpu_seconds_per_million": 0.875,
    "cpu_used": 0.4,
-   "memory_mib": 113
+   "memory_mib": 113,
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -1438,7 +1245,8 @@
    "jitter": 0.026,
    "cpu_seconds_per_million": 2.95,
    "cpu_used": 1.18,
-   "memory_mib": 22
+   "memory_mib": 22,
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -1467,7 +1275,8 @@
    "jitter": 0.023,
    "cpu_seconds_per_million": 4.831,
    "cpu_used": 1.12,
-   "memory_mib": 252
+   "memory_mib": 252,
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -1558,7 +1367,8 @@
    "jitter": 0.023,
    "cpu_seconds_per_million": 19.945,
    "cpu_used": 1.0,
-   "memory_mib": 186
+   "memory_mib": 186,
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -1579,7 +1389,8 @@
    "jitter": 0.057,
    "cpu_seconds_per_million": 0.924,
    "cpu_used": 0.41,
-   "memory_mib": 117
+   "memory_mib": 117,
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -1601,7 +1412,8 @@
    "jitter": 0.033,
    "cpu_seconds_per_million": 3.068,
    "cpu_used": 1.2,
-   "memory_mib": 29
+   "memory_mib": 29,
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -1630,31 +1442,8 @@
    "jitter": 0.022,
    "cpu_seconds_per_million": 4.802,
    "cpu_used": 1.12,
-   "memory_mib": 256
-  },
-  {
-   "operation": "consumer",
-   "case": "scaling-one",
-   "client": "elixir",
-   "version": "cb187c4",
-   "messages_per_second": 351964,
-   "per_second": [
-    350488,
-    353767,
-    335633,
-    331710,
-    334932,
-    349427,
-    349301,
-    369429,
-    363587,
-    362183,
-    366288
-   ],
-   "jitter": 0.036,
-   "cpu_seconds_per_million": 2.106,
-   "cpu_used": 0.74,
-   "memory_mib": 105
+   "memory_mib": 256,
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -1675,7 +1464,8 @@
    "jitter": 0.051,
    "cpu_seconds_per_million": 0.917,
    "cpu_used": 0.42,
-   "memory_mib": 113
+   "memory_mib": 113,
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -1697,7 +1487,8 @@
    "jitter": 0.068,
    "cpu_seconds_per_million": 3.145,
    "cpu_used": 1.19,
-   "memory_mib": 26
+   "memory_mib": 26,
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -1726,31 +1517,8 @@
    "jitter": 0.021,
    "cpu_seconds_per_million": 4.845,
    "cpu_used": 1.11,
-   "memory_mib": 250
-  },
-  {
-   "operation": "consumer",
-   "case": "scaling-one",
-   "client": "elixir",
-   "version": "cb187c4",
-   "messages_per_second": 350580,
-   "per_second": [
-    347616,
-    333212,
-    350104,
-    354407,
-    352988,
-    343320,
-    349752,
-    351247,
-    365147,
-    350560,
-    356707
-   ],
-   "jitter": 0.022,
-   "cpu_seconds_per_million": 2.087,
-   "cpu_used": 0.73,
-   "memory_mib": 107
+   "memory_mib": 250,
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -1842,30 +1610,8 @@
    "jitter": 0.026,
    "cpu_seconds_per_million": 19.585,
    "cpu_used": 0.98,
-   "memory_mib": 176
-  },
-  {
-   "operation": "consumer",
-   "case": "scaling-workers",
-   "client": "elixir",
-   "version": "cb187c4",
-   "messages_per_second": 357241,
-   "per_second": [
-    354101,
-    359561,
-    346665,
-    348928,
-    349598,
-    363666,
-    356505,
-    373872,
-    353933,
-    336356
-   ],
-   "jitter": 0.027,
-   "cpu_seconds_per_million": 2.291,
-   "cpu_used": 0.82,
-   "memory_mib": 104
+   "memory_mib": 176,
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -1937,7 +1683,8 @@
    "jitter": 0.028,
    "cpu_seconds_per_million": 20.1,
    "cpu_used": 1.34,
-   "memory_mib": 185
+   "memory_mib": 185,
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -1958,7 +1705,8 @@
    "jitter": 0.033,
    "cpu_seconds_per_million": 3.177,
    "cpu_used": 1.3,
-   "memory_mib": 26
+   "memory_mib": 26,
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -1986,7 +1734,8 @@
    "jitter": 0.02,
    "cpu_seconds_per_million": 4.786,
    "cpu_used": 1.18,
-   "memory_mib": 270
+   "memory_mib": 270,
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -2058,7 +1807,8 @@
    "jitter": 0.029,
    "cpu_seconds_per_million": 20.31,
    "cpu_used": 1.36,
-   "memory_mib": 183
+   "memory_mib": 183,
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -2079,7 +1829,8 @@
    "jitter": 0.023,
    "cpu_seconds_per_million": 3.09,
    "cpu_used": 1.28,
-   "memory_mib": 27
+   "memory_mib": 27,
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -2106,30 +1857,8 @@
    "jitter": 0.019,
    "cpu_seconds_per_million": 4.746,
    "cpu_used": 1.18,
-   "memory_mib": 279
-  },
-  {
-   "operation": "consumer",
-   "case": "scaling-workers",
-   "client": "elixir",
-   "version": "cb187c4",
-   "messages_per_second": 359202,
-   "per_second": [
-    363161,
-    371165,
-    359461,
-    347979,
-    347364,
-    376852,
-    355160,
-    354101,
-    353214,
-    366098
-   ],
-   "jitter": 0.026,
-   "cpu_seconds_per_million": 2.216,
-   "cpu_used": 0.8,
-   "memory_mib": 117
+   "memory_mib": 279,
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -2151,7 +1880,8 @@
    "jitter": 0.043,
    "cpu_seconds_per_million": 3.137,
    "cpu_used": 1.31,
-   "memory_mib": 28
+   "memory_mib": 28,
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -2182,30 +1912,8 @@
    "jitter": 0.215,
    "cpu_seconds_per_million": 5.964,
    "cpu_used": 1.26,
-   "memory_mib": 281
-  },
-  {
-   "operation": "consumer",
-   "case": "scaling-workers",
-   "client": "elixir",
-   "version": "cb187c4",
-   "messages_per_second": 359165,
-   "per_second": [
-    374789,
-    373721,
-    352189,
-    319522,
-    348446,
-    361164,
-    360735,
-    367179,
-    351663,
-    367910
-   ],
-   "jitter": 0.043,
-   "cpu_seconds_per_million": 2.216,
-   "cpu_used": 0.8,
-   "memory_mib": 107
+   "memory_mib": 281,
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -2276,28 +1984,8 @@
    "jitter": 0.02,
    "cpu_seconds_per_million": 20.251,
    "cpu_used": 1.36,
-   "memory_mib": 188
-  },
-  {
-   "operation": "consumer",
-   "case": "scaling-connections",
-   "client": "elixir",
-   "version": "cb187c4",
-   "messages_per_second": 408654,
-   "per_second": [
-    370449,
-    425006,
-    392915,
-    421001,
-    423315,
-    432967,
-    399381,
-    384483
-   ],
-   "jitter": 0.052,
-   "cpu_seconds_per_million": 2.655,
-   "cpu_used": 1.08,
-   "memory_mib": 127
+   "memory_mib": 188,
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -2352,7 +2040,8 @@
    "jitter": 0.033,
    "cpu_seconds_per_million": 21.051,
    "cpu_used": 1.94,
-   "memory_mib": 198
+   "memory_mib": 198,
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -2372,7 +2061,8 @@
    "jitter": 0.067,
    "cpu_seconds_per_million": 1.089,
    "cpu_used": 0.53,
-   "memory_mib": 129
+   "memory_mib": 129,
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -2393,7 +2083,8 @@
    "jitter": 0.056,
    "cpu_seconds_per_million": 2.833,
    "cpu_used": 1.29,
-   "memory_mib": 28
+   "memory_mib": 28,
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -2416,7 +2107,8 @@
    "jitter": 0.026,
    "cpu_seconds_per_million": 4.844,
    "cpu_used": 1.68,
-   "memory_mib": 302
+   "memory_mib": 302,
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -2471,7 +2163,8 @@
    "jitter": 0.04,
    "cpu_seconds_per_million": 21.247,
    "cpu_used": 1.94,
-   "memory_mib": 197
+   "memory_mib": 197,
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -2491,7 +2184,8 @@
    "jitter": 0.066,
    "cpu_seconds_per_million": 1.112,
    "cpu_used": 0.54,
-   "memory_mib": 142
+   "memory_mib": 142,
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -2512,7 +2206,8 @@
    "jitter": 0.036,
    "cpu_seconds_per_million": 2.833,
    "cpu_used": 1.28,
-   "memory_mib": 31
+   "memory_mib": 31,
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -2535,28 +2230,8 @@
    "jitter": 0.026,
    "cpu_seconds_per_million": 4.836,
    "cpu_used": 1.69,
-   "memory_mib": 313
-  },
-  {
-   "operation": "consumer",
-   "case": "scaling-connections",
-   "client": "elixir",
-   "version": "cb187c4",
-   "messages_per_second": 416062,
-   "per_second": [
-    421153,
-    424187,
-    411975,
-    390720,
-    401130,
-    426223,
-    435702,
-    408000
-   ],
-   "jitter": 0.033,
-   "cpu_seconds_per_million": 2.634,
-   "cpu_used": 1.1,
-   "memory_mib": 130
+   "memory_mib": 313,
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -2576,7 +2251,8 @@
    "jitter": 0.04,
    "cpu_seconds_per_million": 1.078,
    "cpu_used": 0.54,
-   "memory_mib": 124
+   "memory_mib": 124,
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -2597,7 +2273,8 @@
    "jitter": 0.083,
    "cpu_seconds_per_million": 2.939,
    "cpu_used": 1.25,
-   "memory_mib": 29
+   "memory_mib": 29,
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -2621,29 +2298,8 @@
    "jitter": 0.05,
    "cpu_seconds_per_million": 5.197,
    "cpu_used": 1.74,
-   "memory_mib": 330
-  },
-  {
-   "operation": "consumer",
-   "case": "scaling-connections",
-   "client": "elixir",
-   "version": "cb187c4",
-   "messages_per_second": 392457,
-   "per_second": [
-    377644,
-    364374,
-    378516,
-    411812,
-    406542,
-    404323,
-    411899,
-    416771,
-    375909
-   ],
-   "jitter": 0.047,
-   "cpu_seconds_per_million": 2.781,
-   "cpu_used": 1.09,
-   "memory_mib": 137
+   "memory_mib": 330,
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -2698,28 +2354,8 @@
    "jitter": 0.027,
    "cpu_seconds_per_million": 21.199,
    "cpu_used": 1.95,
-   "memory_mib": 189
-  },
-  {
-   "operation": "consumer",
-   "case": "scaling-partitions",
-   "client": "elixir",
-   "version": "cb187c4",
-   "messages_per_second": 442721,
-   "per_second": [
-    422439,
-    413078,
-    434198,
-    446972,
-    441457,
-    436076,
-    457459,
-    444717
-   ],
-   "jitter": 0.03,
-   "cpu_seconds_per_million": 2.186,
-   "cpu_used": 0.97,
-   "memory_mib": 102
+   "memory_mib": 189,
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -2790,7 +2426,8 @@
    "jitter": 0.02,
    "cpu_seconds_per_million": 19.689,
    "cpu_used": 1.32,
-   "memory_mib": 190
+   "memory_mib": 190,
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -2808,7 +2445,8 @@
    "jitter": 0.086,
    "cpu_seconds_per_million": 0.981,
    "cpu_used": 0.59,
-   "memory_mib": 132
+   "memory_mib": 132,
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -2828,7 +2466,8 @@
    "jitter": 0.035,
    "cpu_seconds_per_million": 3.221,
    "cpu_used": 1.6,
-   "memory_mib": 29
+   "memory_mib": 29,
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -2856,7 +2495,8 @@
    "jitter": 0.011,
    "cpu_seconds_per_million": 5.199,
    "cpu_used": 1.28,
-   "memory_mib": 288
+   "memory_mib": 288,
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -2929,7 +2569,8 @@
    "jitter": 0.042,
    "cpu_seconds_per_million": 20.625,
    "cpu_used": 1.34,
-   "memory_mib": 173
+   "memory_mib": 173,
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -2947,7 +2588,8 @@
    "jitter": 0.063,
    "cpu_seconds_per_million": 1.015,
    "cpu_used": 0.58,
-   "memory_mib": 154
+   "memory_mib": 154,
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -2967,7 +2609,8 @@
    "jitter": 0.094,
    "cpu_seconds_per_million": 3.232,
    "cpu_used": 1.58,
-   "memory_mib": 28
+   "memory_mib": 28,
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -2996,28 +2639,8 @@
    "jitter": 0.084,
    "cpu_seconds_per_million": 5.461,
    "cpu_used": 1.28,
-   "memory_mib": 342
-  },
-  {
-   "operation": "consumer",
-   "case": "scaling-partitions",
-   "client": "elixir",
-   "version": "cb187c4",
-   "messages_per_second": 440567,
-   "per_second": [
-    461796,
-    443961,
-    428516,
-    383016,
-    456309,
-    418279,
-    443110,
-    463529
-   ],
-   "jitter": 0.058,
-   "cpu_seconds_per_million": 2.108,
-   "cpu_used": 0.93,
-   "memory_mib": 107
+   "memory_mib": 342,
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -3036,7 +2659,8 @@
    "jitter": 0.057,
    "cpu_seconds_per_million": 1.001,
    "cpu_used": 0.59,
-   "memory_mib": 121
+   "memory_mib": 121,
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -3056,7 +2680,8 @@
    "jitter": 0.089,
    "cpu_seconds_per_million": 3.226,
    "cpu_used": 1.66,
-   "memory_mib": 27
+   "memory_mib": 27,
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -3084,28 +2709,8 @@
    "jitter": 0.101,
    "cpu_seconds_per_million": 5.296,
    "cpu_used": 1.26,
-   "memory_mib": 344
-  },
-  {
-   "operation": "consumer",
-   "case": "scaling-partitions",
-   "client": "elixir",
-   "version": "cb187c4",
-   "messages_per_second": 440271,
-   "per_second": [
-    458030,
-    443915,
-    436751,
-    408321,
-    415336,
-    439796,
-    450684,
-    451520
-   ],
-   "jitter": 0.038,
-   "cpu_seconds_per_million": 2.236,
-   "cpu_used": 0.98,
-   "memory_mib": 135
+   "memory_mib": 344,
+   "date": "2026-12-27"
   },
   {
    "operation": "consumer",
@@ -3177,27 +2782,8 @@
    "jitter": 0.024,
    "cpu_seconds_per_million": 20.032,
    "cpu_used": 1.33,
-   "memory_mib": 185
-  },
-  {
-   "operation": "producer",
-   "case": "unbatched",
-   "client": "elixir",
-   "version": "cb187c4",
-   "messages_per_second": 74695,
-   "per_second": [
-    65987,
-    79518,
-    73359,
-    75258
-   ],
-   "jitter": 0.067,
-   "cpu_seconds_per_million": 12.645,
-   "cpu_used": 0.94,
-   "memory_mib": 99,
-   "limited_by": "cpu",
-   "p50_ms": 1.244,
-   "p99_ms": 3.741
+   "memory_mib": 185,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -3232,7 +2818,8 @@
    "memory_mib": 137,
    "limited_by": "cpu",
    "p50_ms": 4.702,
-   "p99_ms": 7.948
+   "p99_ms": 7.948,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -3256,7 +2843,8 @@
    "memory_mib": 112,
    "limited_by": "cpu",
    "p50_ms": 2.274,
-   "p99_ms": 3.913
+   "p99_ms": 3.913,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -3276,7 +2864,8 @@
    "memory_mib": 16,
    "limited_by": "cpu",
    "p50_ms": 1.09,
-   "p99_ms": 2.153
+   "p99_ms": 2.153,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -3295,7 +2884,8 @@
    "memory_mib": 143,
    "limited_by": "cpu",
    "p50_ms": 0.974,
-   "p99_ms": 2.842
+   "p99_ms": 2.842,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -3330,7 +2920,8 @@
    "memory_mib": 135,
    "limited_by": "cpu",
    "p50_ms": 4.7,
-   "p99_ms": 8.128
+   "p99_ms": 8.128,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -3354,7 +2945,8 @@
    "memory_mib": 107,
    "limited_by": "cpu",
    "p50_ms": 2.266,
-   "p99_ms": 3.346
+   "p99_ms": 3.346,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -3374,7 +2966,8 @@
    "memory_mib": 15,
    "limited_by": "cpu",
    "p50_ms": 1.099,
-   "p99_ms": 2.298
+   "p99_ms": 2.298,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -3393,27 +2986,8 @@
    "memory_mib": 141,
    "limited_by": "cpu",
    "p50_ms": 0.96,
-   "p99_ms": 3.034
-  },
-  {
-   "operation": "producer",
-   "case": "unbatched",
-   "client": "elixir",
-   "version": "cb187c4",
-   "messages_per_second": 79282,
-   "per_second": [
-    76928,
-    79605,
-    81331,
-    79354
-   ],
-   "jitter": 0.02,
-   "cpu_seconds_per_million": 12.402,
-   "cpu_used": 0.98,
-   "memory_mib": 100,
-   "limited_by": "cpu",
-   "p50_ms": 1.234,
-   "p99_ms": 1.866
+   "p99_ms": 3.034,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -3437,7 +3011,8 @@
    "memory_mib": 106,
    "limited_by": "cpu",
    "p50_ms": 2.271,
-   "p99_ms": 3.261
+   "p99_ms": 3.261,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -3457,7 +3032,8 @@
    "memory_mib": 17,
    "limited_by": "cpu",
    "p50_ms": 1.102,
-   "p99_ms": 2.195
+   "p99_ms": 2.195,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -3476,27 +3052,8 @@
    "memory_mib": 142,
    "limited_by": "cpu",
    "p50_ms": 0.97,
-   "p99_ms": 2.87
-  },
-  {
-   "operation": "producer",
-   "case": "unbatched",
-   "client": "elixir",
-   "version": "cb187c4",
-   "messages_per_second": 80549,
-   "per_second": [
-    79974,
-    80246,
-    81097,
-    81679
-   ],
-   "jitter": 0.008,
-   "cpu_seconds_per_million": 12.26,
-   "cpu_used": 0.99,
-   "memory_mib": 101,
-   "limited_by": "cpu",
-   "p50_ms": 1.223,
-   "p99_ms": 1.741
+   "p99_ms": 2.87,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -3531,28 +3088,8 @@
    "memory_mib": 131,
    "limited_by": "cpu",
    "p50_ms": 4.7,
-   "p99_ms": 7.496
-  },
-  {
-   "operation": "producer",
-   "case": "batched",
-   "client": "elixir",
-   "version": "cb187c4",
-   "messages_per_second": 241597,
-   "per_second": [
-    216892,
-    232173,
-    250740,
-    252855,
-    251031
-   ],
-   "jitter": 0.059,
-   "cpu_seconds_per_million": 4.127,
-   "cpu_used": 1.0,
-   "memory_mib": 116,
-   "limited_by": "cpu",
-   "p50_ms": 4.007,
-   "p99_ms": 6.326
+   "p99_ms": 7.496,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -3587,7 +3124,8 @@
    "memory_mib": 168,
    "limited_by": "cpu",
    "p50_ms": 13.392,
-   "p99_ms": 18.125
+   "p99_ms": 18.125,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -3610,7 +3148,8 @@
    "memory_mib": 145,
    "limited_by": "cpu",
    "p50_ms": 4.889,
-   "p99_ms": 11.044
+   "p99_ms": 11.044,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -3630,7 +3169,8 @@
    "memory_mib": 31,
    "limited_by": "cpu",
    "p50_ms": 3.316,
-   "p99_ms": 8.075
+   "p99_ms": 8.075,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -3654,7 +3194,8 @@
    "memory_mib": 164,
    "limited_by": "cpu",
    "p50_ms": 4.962,
-   "p99_ms": 13.097
+   "p99_ms": 13.097,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -3690,7 +3231,8 @@
    "memory_mib": 164,
    "limited_by": "cpu",
    "p50_ms": 13.503,
-   "p99_ms": 19.346
+   "p99_ms": 19.346,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -3712,7 +3254,8 @@
    "memory_mib": 143,
    "limited_by": "cpu",
    "p50_ms": 4.723,
-   "p99_ms": 7.679
+   "p99_ms": 7.679,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -3731,7 +3274,8 @@
    "memory_mib": 28,
    "limited_by": "cpu",
    "p50_ms": 2.896,
-   "p99_ms": 5.43
+   "p99_ms": 5.43,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -3753,28 +3297,8 @@
    "memory_mib": 153,
    "limited_by": "cpu",
    "p50_ms": 4.697,
-   "p99_ms": 12.172
-  },
-  {
-   "operation": "producer",
-   "case": "batched",
-   "client": "elixir",
-   "version": "cb187c4",
-   "messages_per_second": 244161,
-   "per_second": [
-    243311,
-    251735,
-    251631,
-    242418,
-    245259
-   ],
-   "jitter": 0.016,
-   "cpu_seconds_per_million": 4.092,
-   "cpu_used": 1.0,
-   "memory_mib": 116,
-   "limited_by": "cpu",
-   "p50_ms": 3.961,
-   "p99_ms": 6.063
+   "p99_ms": 12.172,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -3797,7 +3321,8 @@
    "memory_mib": 144,
    "limited_by": "cpu",
    "p50_ms": 4.893,
-   "p99_ms": 8.057
+   "p99_ms": 8.057,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -3816,7 +3341,8 @@
    "memory_mib": 28,
    "limited_by": "cpu",
    "p50_ms": 2.915,
-   "p99_ms": 5.708
+   "p99_ms": 5.708,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -3839,28 +3365,8 @@
    "memory_mib": 158,
    "limited_by": "cpu",
    "p50_ms": 4.651,
-   "p99_ms": 13.032
-  },
-  {
-   "operation": "producer",
-   "case": "batched",
-   "client": "elixir",
-   "version": "cb187c4",
-   "messages_per_second": 238385,
-   "per_second": [
-    236328,
-    238630,
-    238695,
-    237105,
-    247996
-   ],
-   "jitter": 0.018,
-   "cpu_seconds_per_million": 4.192,
-   "cpu_used": 1.0,
-   "memory_mib": 114,
-   "limited_by": "cpu",
-   "p50_ms": 3.941,
-   "p99_ms": 8.143
+   "p99_ms": 13.032,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -3896,32 +3402,8 @@
    "memory_mib": 168,
    "limited_by": "cpu",
    "p50_ms": 13.442,
-   "p99_ms": 20.011
-  },
-  {
-   "operation": "producer",
-   "case": "batched-zstd",
-   "client": "elixir",
-   "version": "cb187c4",
-   "messages_per_second": 159391,
-   "per_second": [
-    154907,
-    146685,
-    160273,
-    159641,
-    161131,
-    164718,
-    164632,
-    159847,
-    163180
-   ],
-   "jitter": 0.033,
-   "cpu_seconds_per_million": 6.269,
-   "cpu_used": 1.0,
-   "memory_mib": 113,
-   "limited_by": "cpu",
-   "p50_ms": 6.178,
-   "p99_ms": 8.386
+   "p99_ms": 20.011,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -3948,7 +3430,8 @@
    "memory_mib": 32,
    "limited_by": "cpu",
    "p50_ms": 8.324,
-   "p99_ms": 15.392
+   "p99_ms": 15.392,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -3975,7 +3458,8 @@
    "memory_mib": 173,
    "limited_by": "cpu",
    "p50_ms": 7.405,
-   "p99_ms": 18.655
+   "p99_ms": 18.655,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -4002,7 +3486,8 @@
    "memory_mib": 32,
    "limited_by": "cpu",
    "p50_ms": 8.302,
-   "p99_ms": 15.264
+   "p99_ms": 15.264,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -4029,31 +3514,8 @@
    "memory_mib": 169,
    "limited_by": "cpu",
    "p50_ms": 7.984,
-   "p99_ms": 19.325
-  },
-  {
-   "operation": "producer",
-   "case": "batched-zstd",
-   "client": "elixir",
-   "version": "cb187c4",
-   "messages_per_second": 161143,
-   "per_second": [
-    164363,
-    163673,
-    163230,
-    163724,
-    162536,
-    163524,
-    151650,
-    152984
-   ],
-   "jitter": 0.03,
-   "cpu_seconds_per_million": 6.204,
-   "cpu_used": 1.0,
-   "memory_mib": 115,
-   "limited_by": "cpu",
-   "p50_ms": 6.126,
-   "p99_ms": 8.113
+   "p99_ms": 19.325,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -4081,7 +3543,8 @@
    "memory_mib": 32,
    "limited_by": "cpu",
    "p50_ms": 8.356,
-   "p99_ms": 15.324
+   "p99_ms": 15.324,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -4108,54 +3571,8 @@
    "memory_mib": 168,
    "limited_by": "cpu",
    "p50_ms": 7.981,
-   "p99_ms": 18.587
-  },
-  {
-   "operation": "producer",
-   "case": "batched-zstd",
-   "client": "elixir",
-   "version": "cb187c4",
-   "messages_per_second": 161727,
-   "per_second": [
-    148459,
-    163969,
-    163754,
-    160576,
-    164596,
-    164393,
-    162255,
-    164169
-   ],
-   "jitter": 0.032,
-   "cpu_seconds_per_million": 6.181,
-   "cpu_used": 1.0,
-   "memory_mib": 113,
-   "limited_by": "cpu",
-   "p50_ms": 6.102,
-   "p99_ms": 8.028
-  },
-  {
-   "operation": "producer",
-   "case": "scaling-one",
-   "client": "elixir",
-   "version": "cb187c4",
-   "messages_per_second": 226275,
-   "per_second": [
-    228227,
-    228335,
-    230520,
-    237719,
-    229994,
-    208202,
-    215582,
-    230033
-   ],
-   "jitter": 0.039,
-   "cpu_seconds_per_million": 10.968,
-   "cpu_used": 2.48,
-   "memory_mib": 218,
-   "p50_ms": 8.567,
-   "p99_ms": 13.28
+   "p99_ms": 18.587,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -4189,7 +3606,8 @@
    "cpu_used": 3.3,
    "memory_mib": 293,
    "p50_ms": 19.974,
-   "p99_ms": 28.309
+   "p99_ms": 28.309,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -4214,7 +3632,8 @@
    "cpu_used": 2.35,
    "memory_mib": 207,
    "p50_ms": 9.974,
-   "p99_ms": 17.324
+   "p99_ms": 17.324,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -4233,7 +3652,8 @@
    "cpu_used": 2.77,
    "memory_mib": 45,
    "p50_ms": 3.938,
-   "p99_ms": 8.169
+   "p99_ms": 8.169,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -4256,7 +3676,8 @@
    "cpu_used": 1.37,
    "memory_mib": 258,
    "p50_ms": 9.199,
-   "p99_ms": 13.946
+   "p99_ms": 13.946,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -4291,7 +3712,8 @@
    "cpu_used": 3.31,
    "memory_mib": 276,
    "p50_ms": 20.112,
-   "p99_ms": 31.476
+   "p99_ms": 31.476,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -4316,7 +3738,8 @@
    "cpu_used": 2.31,
    "memory_mib": 217,
    "p50_ms": 9.969,
-   "p99_ms": 15.198
+   "p99_ms": 15.198,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -4334,7 +3757,8 @@
    "cpu_used": 2.94,
    "memory_mib": 46,
    "p50_ms": 3.624,
-   "p99_ms": 10.421
+   "p99_ms": 10.421,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -4357,30 +3781,8 @@
    "cpu_used": 1.37,
    "memory_mib": 252,
    "p50_ms": 9.257,
-   "p99_ms": 13.508
-  },
-  {
-   "operation": "producer",
-   "case": "scaling-one",
-   "client": "elixir",
-   "version": "cb187c4",
-   "messages_per_second": 226952,
-   "per_second": [
-    235123,
-    231906,
-    232284,
-    226267,
-    233673,
-    203469,
-    215033,
-    232621
-   ],
-   "jitter": 0.047,
-   "cpu_seconds_per_million": 11.023,
-   "cpu_used": 2.5,
-   "memory_mib": 170,
-   "p50_ms": 8.498,
-   "p99_ms": 12.998
+   "p99_ms": 13.508,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -4404,7 +3806,8 @@
    "cpu_used": 2.31,
    "memory_mib": 215,
    "p50_ms": 10.149,
-   "p99_ms": 15.409
+   "p99_ms": 15.409,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -4421,7 +3824,8 @@
    "cpu_used": 2.93,
    "memory_mib": 48,
    "p50_ms": 3.474,
-   "p99_ms": 7.208
+   "p99_ms": 7.208,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -4444,30 +3848,8 @@
    "cpu_used": 1.35,
    "memory_mib": 256,
    "p50_ms": 9.145,
-   "p99_ms": 14.802
-  },
-  {
-   "operation": "producer",
-   "case": "scaling-one",
-   "client": "elixir",
-   "version": "cb187c4",
-   "messages_per_second": 226635,
-   "per_second": [
-    206313,
-    210786,
-    225424,
-    235134,
-    234649,
-    237845,
-    232246,
-    226174
-   ],
-   "jitter": 0.048,
-   "cpu_seconds_per_million": 11.118,
-   "cpu_used": 2.52,
-   "memory_mib": 174,
-   "p50_ms": 8.475,
-   "p99_ms": 13.06
+   "p99_ms": 14.802,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -4501,27 +3883,8 @@
    "cpu_used": 3.32,
    "memory_mib": 276,
    "p50_ms": 19.894,
-   "p99_ms": 28.946
-  },
-  {
-   "operation": "producer",
-   "case": "scaling-workers",
-   "client": "elixir",
-   "version": "cb187c4",
-   "messages_per_second": 369765,
-   "per_second": [
-    366349,
-    372726,
-    343610,
-    371030,
-    404018
-   ],
-   "jitter": 0.052,
-   "cpu_seconds_per_million": 8.777,
-   "cpu_used": 3.25,
-   "memory_mib": 154,
-   "p50_ms": 5.177,
-   "p99_ms": 9.285
+   "p99_ms": 28.946,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -4551,7 +3914,8 @@
    "cpu_used": 3.46,
    "memory_mib": 296,
    "p50_ms": 15.547,
-   "p99_ms": 23.811
+   "p99_ms": 23.811,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -4569,7 +3933,8 @@
    "cpu_used": 3.27,
    "memory_mib": 50,
    "p50_ms": 3.431,
-   "p99_ms": 8.943
+   "p99_ms": 8.943,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -4589,7 +3954,8 @@
    "cpu_used": 2.23,
    "memory_mib": 271,
    "p50_ms": 6.019,
-   "p99_ms": 10.303
+   "p99_ms": 10.303,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -4619,7 +3985,8 @@
    "cpu_used": 3.47,
    "memory_mib": 261,
    "p50_ms": 15.472,
-   "p99_ms": 23.615
+   "p99_ms": 23.615,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -4637,7 +4004,8 @@
    "cpu_used": 3.08,
    "memory_mib": 52,
    "p50_ms": 3.465,
-   "p99_ms": 8.152
+   "p99_ms": 8.152,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -4659,26 +4027,8 @@
    "cpu_used": 1.59,
    "memory_mib": 277,
    "p50_ms": 8.517,
-   "p99_ms": 12.701
-  },
-  {
-   "operation": "producer",
-   "case": "scaling-workers",
-   "client": "elixir",
-   "version": "cb187c4",
-   "messages_per_second": 389371,
-   "per_second": [
-    389784,
-    391948,
-    392535,
-    392083
-   ],
-   "jitter": 0.003,
-   "cpu_seconds_per_million": 8.555,
-   "cpu_used": 3.33,
-   "memory_mib": 205,
-   "p50_ms": 4.969,
-   "p99_ms": 7.482
+   "p99_ms": 12.701,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -4695,7 +4045,8 @@
    "cpu_used": 3.23,
    "memory_mib": 45,
    "p50_ms": 3.324,
-   "p99_ms": 7.067
+   "p99_ms": 7.067,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -4715,27 +4066,8 @@
    "cpu_used": 2.27,
    "memory_mib": 289,
    "p50_ms": 5.708,
-   "p99_ms": 8.794
-  },
-  {
-   "operation": "producer",
-   "case": "scaling-workers",
-   "client": "elixir",
-   "version": "cb187c4",
-   "messages_per_second": 367289,
-   "per_second": [
-    389528,
-    344226,
-    328533,
-    384143,
-    387144
-   ],
-   "jitter": 0.069,
-   "cpu_seconds_per_million": 8.839,
-   "cpu_used": 3.25,
-   "memory_mib": 195,
-   "p50_ms": 5.117,
-   "p99_ms": 10.972
+   "p99_ms": 8.794,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -4765,26 +4097,8 @@
    "cpu_used": 3.46,
    "memory_mib": 271,
    "p50_ms": 15.718,
-   "p99_ms": 25.298
-  },
-  {
-   "operation": "producer",
-   "case": "scaling-connections",
-   "client": "elixir",
-   "version": "cb187c4",
-   "messages_per_second": 375582,
-   "per_second": [
-    379993,
-    403284,
-    399131,
-    376554
-   ],
-   "jitter": 0.03,
-   "cpu_seconds_per_million": 8.677,
-   "cpu_used": 3.26,
-   "memory_mib": 214,
-   "p50_ms": 5.062,
-   "p99_ms": 9.137
+   "p99_ms": 25.298,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -4811,7 +4125,8 @@
    "cpu_used": 3.72,
    "memory_mib": 260,
    "p50_ms": 11.962,
-   "p99_ms": 21.004
+   "p99_ms": 21.004,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -4831,7 +4146,8 @@
    "cpu_used": 3.44,
    "memory_mib": 212,
    "p50_ms": 5.507,
-   "p99_ms": 12.596
+   "p99_ms": 12.596,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -4849,7 +4165,8 @@
    "cpu_used": 3.14,
    "memory_mib": 55,
    "p50_ms": 3.501,
-   "p99_ms": 8.334
+   "p99_ms": 8.334,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -4868,7 +4185,8 @@
    "cpu_used": 2.43,
    "memory_mib": 294,
    "p50_ms": 4.658,
-   "p99_ms": 11.152
+   "p99_ms": 11.152,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -4894,7 +4212,8 @@
    "cpu_used": 3.72,
    "memory_mib": 287,
    "p50_ms": 12.024,
-   "p99_ms": 22.072
+   "p99_ms": 22.072,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -4914,7 +4233,8 @@
    "cpu_used": 3.43,
    "memory_mib": 216,
    "p50_ms": 5.443,
-   "p99_ms": 8.475
+   "p99_ms": 8.475,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -4932,7 +4252,8 @@
    "cpu_used": 3.07,
    "memory_mib": 47,
    "p50_ms": 3.557,
-   "p99_ms": 10.365
+   "p99_ms": 10.365,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -4951,27 +4272,8 @@
    "cpu_used": 2.45,
    "memory_mib": 295,
    "p50_ms": 4.669,
-   "p99_ms": 10.167
-  },
-  {
-   "operation": "producer",
-   "case": "scaling-connections",
-   "client": "elixir",
-   "version": "cb187c4",
-   "messages_per_second": 391307,
-   "per_second": [
-    364673,
-    403473,
-    396629,
-    396514,
-    400299
-   ],
-   "jitter": 0.036,
-   "cpu_seconds_per_million": 8.558,
-   "cpu_used": 3.35,
-   "memory_mib": 157,
-   "p50_ms": 4.958,
-   "p99_ms": 7.809
+   "p99_ms": 10.167,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -4990,7 +4292,8 @@
    "cpu_used": 3.43,
    "memory_mib": 219,
    "p50_ms": 5.499,
-   "p99_ms": 8.473
+   "p99_ms": 8.473,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -5007,7 +4310,8 @@
    "cpu_used": 3.14,
    "memory_mib": 49,
    "p50_ms": 3.293,
-   "p99_ms": 7.614
+   "p99_ms": 7.614,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -5026,26 +4330,8 @@
    "cpu_used": 2.35,
    "memory_mib": 296,
    "p50_ms": 4.716,
-   "p99_ms": 12.864
-  },
-  {
-   "operation": "producer",
-   "case": "scaling-connections",
-   "client": "elixir",
-   "version": "cb187c4",
-   "messages_per_second": 398577,
-   "per_second": [
-    397699,
-    396903,
-    405561,
-    402385
-   ],
-   "jitter": 0.009,
-   "cpu_seconds_per_million": 8.467,
-   "cpu_used": 3.37,
-   "memory_mib": 156,
-   "p50_ms": 4.872,
-   "p99_ms": 7.179
+   "p99_ms": 12.864,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -5072,27 +4358,8 @@
    "cpu_used": 3.7,
    "memory_mib": 271,
    "p50_ms": 12.04,
-   "p99_ms": 22.589
-  },
-  {
-   "operation": "producer",
-   "case": "scaling-partitions",
-   "client": "elixir",
-   "version": "cb187c4",
-   "messages_per_second": 349527,
-   "per_second": [
-    369869,
-    315265,
-    350511,
-    396559,
-    373443
-   ],
-   "jitter": 0.075,
-   "cpu_seconds_per_million": 8.797,
-   "cpu_used": 3.07,
-   "memory_mib": 230,
-   "p50_ms": 5.78,
-   "p99_ms": 12.29
+   "p99_ms": 22.589,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -5120,7 +4387,8 @@
    "cpu_used": 3.51,
    "memory_mib": 297,
    "p50_ms": 12.422,
-   "p99_ms": 32.835
+   "p99_ms": 32.835,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -5140,7 +4408,8 @@
    "cpu_used": 3.45,
    "memory_mib": 225,
    "p50_ms": 5.042,
-   "p99_ms": 14.34
+   "p99_ms": 14.34,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -5158,7 +4427,8 @@
    "cpu_used": 3.16,
    "memory_mib": 53,
    "p50_ms": 3.632,
-   "p99_ms": 7.767
+   "p99_ms": 7.767,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -5181,7 +4451,8 @@
    "cpu_used": 1.39,
    "memory_mib": 267,
    "p50_ms": 9.124,
-   "p99_ms": 13.926
+   "p99_ms": 13.926,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -5210,7 +4481,8 @@
    "cpu_used": 3.52,
    "memory_mib": 280,
    "p50_ms": 13.259,
-   "p99_ms": 34.34
+   "p99_ms": 34.34,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -5230,7 +4502,8 @@
    "cpu_used": 3.41,
    "memory_mib": 226,
    "p50_ms": 5.405,
-   "p99_ms": 13.28
+   "p99_ms": 13.28,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -5248,7 +4521,8 @@
    "cpu_used": 3.33,
    "memory_mib": 52,
    "p50_ms": 3.355,
-   "p99_ms": 7.408
+   "p99_ms": 7.408,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -5271,26 +4545,8 @@
    "cpu_used": 1.29,
    "memory_mib": 271,
    "p50_ms": 8.709,
-   "p99_ms": 13.303
-  },
-  {
-   "operation": "producer",
-   "case": "scaling-partitions",
-   "client": "elixir",
-   "version": "cb187c4",
-   "messages_per_second": 380457,
-   "per_second": [
-    391889,
-    395619,
-    399777,
-    399933
-   ],
-   "jitter": 0.008,
-   "cpu_seconds_per_million": 8.515,
-   "cpu_used": 3.24,
-   "memory_mib": 222,
-   "p50_ms": 4.227,
-   "p99_ms": 11.048
+   "p99_ms": 13.303,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -5310,7 +4566,8 @@
    "cpu_used": 3.43,
    "memory_mib": 226,
    "p50_ms": 5.524,
-   "p99_ms": 13.314
+   "p99_ms": 13.314,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -5328,7 +4585,8 @@
    "cpu_used": 3.3,
    "memory_mib": 45,
    "p50_ms": 3.349,
-   "p99_ms": 6.647
+   "p99_ms": 6.647,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -5351,27 +4609,8 @@
    "cpu_used": 1.41,
    "memory_mib": 270,
    "p50_ms": 9.166,
-   "p99_ms": 14.24
-  },
-  {
-   "operation": "producer",
-   "case": "scaling-partitions",
-   "client": "elixir",
-   "version": "cb187c4",
-   "messages_per_second": 362320,
-   "per_second": [
-    380212,
-    350403,
-    383189,
-    392482,
-    395338
-   ],
-   "jitter": 0.042,
-   "cpu_seconds_per_million": 8.666,
-   "cpu_used": 3.14,
-   "memory_mib": 171,
-   "p50_ms": 4.897,
-   "p99_ms": 12.15
+   "p99_ms": 14.24,
+   "date": "2026-12-27"
   },
   {
    "operation": "producer",
@@ -5399,7 +4638,921 @@
    "cpu_used": 3.5,
    "memory_mib": 285,
    "p50_ms": 10.788,
-   "p99_ms": 35.333
+   "p99_ms": 35.333,
+   "date": "2026-12-27"
+  },
+  {
+   "operation": "consumer",
+   "case": "unbatched",
+   "client": "elixir",
+   "version": "4929bb1",
+   "messages_per_second": 137151,
+   "per_second": [
+    130302,
+    136329,
+    139672,
+    140404,
+    137931,
+    139570
+   ],
+   "jitter": 0.025,
+   "cpu_seconds_per_million": 7.253,
+   "cpu_used": 0.99,
+   "memory_mib": 122,
+   "limited_by": "cpu",
+   "date": "2026-12-27"
+  },
+  {
+   "operation": "consumer",
+   "case": "unbatched",
+   "client": "elixir",
+   "version": "4929bb1",
+   "messages_per_second": 137634,
+   "per_second": [
+    133521,
+    131662,
+    138533,
+    140345,
+    138597,
+    140275
+   ],
+   "jitter": 0.024,
+   "cpu_seconds_per_million": 7.216,
+   "cpu_used": 0.99,
+   "memory_mib": 97,
+   "limited_by": "cpu",
+   "date": "2026-12-27"
+  },
+  {
+   "operation": "consumer",
+   "case": "unbatched",
+   "client": "elixir",
+   "version": "4929bb1",
+   "messages_per_second": 138374,
+   "per_second": [
+    134875,
+    140006,
+    139274,
+    134693,
+    139218,
+    140148
+   ],
+   "jitter": 0.017,
+   "cpu_seconds_per_million": 7.201,
+   "cpu_used": 1.0,
+   "memory_mib": 98,
+   "limited_by": "cpu",
+   "date": "2026-12-27"
+  },
+  {
+   "operation": "consumer",
+   "case": "batched",
+   "client": "elixir",
+   "version": "4929bb1",
+   "messages_per_second": 405950,
+   "per_second": [
+    408922,
+    416106,
+    429013,
+    407072,
+    391583,
+    355485,
+    398723,
+    420789
+   ],
+   "jitter": 0.053,
+   "cpu_seconds_per_million": 1.376,
+   "cpu_used": 0.56,
+   "memory_mib": 99,
+   "limited_by": "waiting",
+   "date": "2026-12-27"
+  },
+  {
+   "operation": "consumer",
+   "case": "batched",
+   "client": "elixir",
+   "version": "4929bb1",
+   "messages_per_second": 393022,
+   "per_second": [
+    370657,
+    404817,
+    375453,
+    366526,
+    416529,
+    352686,
+    358216,
+    399343,
+    417020
+   ],
+   "jitter": 0.061,
+   "cpu_seconds_per_million": 1.403,
+   "cpu_used": 0.55,
+   "memory_mib": 125,
+   "limited_by": "waiting",
+   "date": "2026-12-27"
+  },
+  {
+   "operation": "consumer",
+   "case": "batched",
+   "client": "elixir",
+   "version": "4929bb1",
+   "messages_per_second": 407898,
+   "per_second": [
+    396579,
+    408958,
+    418054,
+    388777,
+    390300,
+    406869,
+    381137,
+    411455,
+    402141
+   ],
+   "jitter": 0.029,
+   "cpu_seconds_per_million": 1.393,
+   "cpu_used": 0.57,
+   "memory_mib": 108,
+   "limited_by": "waiting",
+   "date": "2026-12-27"
+  },
+  {
+   "operation": "consumer",
+   "case": "batched-zstd",
+   "client": "elixir",
+   "version": "4929bb1",
+   "messages_per_second": 577459,
+   "per_second": [
+    567770,
+    586329,
+    575624,
+    588086,
+    593625,
+    563932
+   ],
+   "jitter": 0.019,
+   "cpu_seconds_per_million": 1.617,
+   "cpu_used": 0.93,
+   "memory_mib": 114,
+   "limited_by": "cpu",
+   "date": "2026-12-27"
+  },
+  {
+   "operation": "consumer",
+   "case": "batched-zstd",
+   "client": "elixir",
+   "version": "4929bb1",
+   "messages_per_second": 580235,
+   "per_second": [
+    571205,
+    578670,
+    588585,
+    579543,
+    578498,
+    587947
+   ],
+   "jitter": 0.01,
+   "cpu_seconds_per_million": 1.599,
+   "cpu_used": 0.93,
+   "memory_mib": 100,
+   "limited_by": "cpu",
+   "date": "2026-12-27"
+  },
+  {
+   "operation": "consumer",
+   "case": "batched-zstd",
+   "client": "elixir",
+   "version": "4929bb1",
+   "messages_per_second": 579478,
+   "per_second": [
+    579453,
+    586525,
+    575656,
+    582982,
+    579095
+   ],
+   "jitter": 0.006,
+   "cpu_seconds_per_million": 1.602,
+   "cpu_used": 0.93,
+   "memory_mib": 99,
+   "limited_by": "cpu",
+   "date": "2026-12-27"
+  },
+  {
+   "operation": "consumer",
+   "case": "scaling-one",
+   "client": "elixir",
+   "version": "4929bb1",
+   "messages_per_second": 397010,
+   "per_second": [
+    405165,
+    413272,
+    399245,
+    389712,
+    349629,
+    356266,
+    390706,
+    409873
+   ],
+   "jitter": 0.058,
+   "cpu_seconds_per_million": 1.403,
+   "cpu_used": 0.56,
+   "memory_mib": 98,
+   "date": "2026-12-27"
+  },
+  {
+   "operation": "consumer",
+   "case": "scaling-one",
+   "client": "elixir",
+   "version": "4929bb1",
+   "messages_per_second": 418550,
+   "per_second": [
+    350720,
+    408351,
+    423414,
+    423890,
+    420158,
+    423970,
+    419152,
+    419313,
+    434284
+   ],
+   "jitter": 0.056,
+   "cpu_seconds_per_million": 1.336,
+   "cpu_used": 0.56,
+   "memory_mib": 126,
+   "date": "2026-12-27"
+  },
+  {
+   "operation": "consumer",
+   "case": "scaling-one",
+   "client": "elixir",
+   "version": "4929bb1",
+   "messages_per_second": 409411,
+   "per_second": [
+    411085,
+    417079,
+    409629,
+    356094,
+    380613,
+    400133,
+    422656,
+    418762,
+    409189
+   ],
+   "jitter": 0.05,
+   "cpu_seconds_per_million": 1.403,
+   "cpu_used": 0.57,
+   "memory_mib": 109,
+   "date": "2026-12-27"
+  },
+  {
+   "operation": "consumer",
+   "case": "scaling-workers",
+   "client": "elixir",
+   "version": "4929bb1",
+   "messages_per_second": 431131,
+   "per_second": [
+    427721,
+    431662,
+    437683,
+    417601,
+    417874,
+    437097,
+    418823,
+    401343
+   ],
+   "jitter": 0.027,
+   "cpu_seconds_per_million": 1.424,
+   "cpu_used": 0.61,
+   "memory_mib": 115,
+   "date": "2026-12-27"
+  },
+  {
+   "operation": "consumer",
+   "case": "scaling-workers",
+   "client": "elixir",
+   "version": "4929bb1",
+   "messages_per_second": 435137,
+   "per_second": [
+    394824,
+    437722,
+    428657,
+    430247,
+    430164,
+    438678,
+    445907,
+    432226
+   ],
+   "jitter": 0.033,
+   "cpu_seconds_per_million": 1.432,
+   "cpu_used": 0.62,
+   "memory_mib": 131,
+   "date": "2026-12-27"
+  },
+  {
+   "operation": "consumer",
+   "case": "scaling-workers",
+   "client": "elixir",
+   "version": "4929bb1",
+   "messages_per_second": 420153,
+   "per_second": [
+    432290,
+    429763,
+    434127,
+    411314,
+    410224,
+    434161,
+    420331,
+    407220,
+    362553
+   ],
+   "jitter": 0.051,
+   "cpu_seconds_per_million": 1.426,
+   "cpu_used": 0.6,
+   "memory_mib": 112,
+   "date": "2026-12-27"
+  },
+  {
+   "operation": "consumer",
+   "case": "scaling-connections",
+   "client": "elixir",
+   "version": "4929bb1",
+   "messages_per_second": 446337,
+   "per_second": [
+    400259,
+    449384,
+    444551,
+    445203,
+    443172,
+    444146,
+    456717,
+    446770
+   ],
+   "jitter": 0.036,
+   "cpu_seconds_per_million": 1.4,
+   "cpu_used": 0.62,
+   "memory_mib": 128,
+   "date": "2026-12-27"
+  },
+  {
+   "operation": "consumer",
+   "case": "scaling-connections",
+   "client": "elixir",
+   "version": "4929bb1",
+   "messages_per_second": 436948,
+   "per_second": [
+    446145,
+    445592,
+    440198,
+    411143,
+    404353,
+    435918,
+    451703,
+    426695
+   ],
+   "jitter": 0.037,
+   "cpu_seconds_per_million": 1.403,
+   "cpu_used": 0.61,
+   "memory_mib": 134,
+   "date": "2026-12-27"
+  },
+  {
+   "operation": "consumer",
+   "case": "scaling-connections",
+   "client": "elixir",
+   "version": "4929bb1",
+   "messages_per_second": 452031,
+   "per_second": [
+    443684,
+    449648,
+    430436,
+    432282,
+    444529,
+    463179,
+    455913
+   ],
+   "jitter": 0.025,
+   "cpu_seconds_per_million": 1.381,
+   "cpu_used": 0.62,
+   "memory_mib": 123,
+   "date": "2026-12-27"
+  },
+  {
+   "operation": "consumer",
+   "case": "scaling-partitions",
+   "client": "elixir",
+   "version": "4929bb1",
+   "messages_per_second": 547049,
+   "per_second": [
+    510693,
+    579681,
+    550431,
+    548239,
+    522611,
+    541708
+   ],
+   "jitter": 0.04,
+   "cpu_seconds_per_million": 1.38,
+   "cpu_used": 0.76,
+   "memory_mib": 117,
+   "date": "2026-12-27"
+  },
+  {
+   "operation": "consumer",
+   "case": "scaling-partitions",
+   "client": "elixir",
+   "version": "4929bb1",
+   "messages_per_second": 503131,
+   "per_second": [
+    521396,
+    555172,
+    489667,
+    399491,
+    548739,
+    550117,
+    433018
+   ],
+   "jitter": 0.115,
+   "cpu_seconds_per_million": 1.401,
+   "cpu_used": 0.71,
+   "memory_mib": 113,
+   "date": "2026-12-27"
+  },
+  {
+   "operation": "consumer",
+   "case": "scaling-partitions",
+   "client": "elixir",
+   "version": "4929bb1",
+   "messages_per_second": 538310,
+   "per_second": [
+    531340,
+    550266,
+    504919,
+    554551,
+    547845,
+    531165
+   ],
+   "jitter": 0.031,
+   "cpu_seconds_per_million": 1.402,
+   "cpu_used": 0.75,
+   "memory_mib": 119,
+   "date": "2026-12-27"
+  },
+  {
+   "operation": "producer",
+   "case": "unbatched",
+   "client": "elixir",
+   "version": "4929bb1",
+   "messages_per_second": 76391,
+   "per_second": [
+    74146,
+    79725,
+    70052,
+    77896
+   ],
+   "jitter": 0.049,
+   "cpu_seconds_per_million": 12.694,
+   "cpu_used": 0.97,
+   "memory_mib": 109,
+   "limited_by": "cpu",
+   "p50_ms": 1.245,
+   "p99_ms": 2.412,
+   "date": "2026-12-27"
+  },
+  {
+   "operation": "producer",
+   "case": "unbatched",
+   "client": "elixir",
+   "version": "4929bb1",
+   "messages_per_second": 75595,
+   "per_second": [
+    60700,
+    78023,
+    76131,
+    82026
+   ],
+   "jitter": 0.109,
+   "cpu_seconds_per_million": 12.546,
+   "cpu_used": 0.95,
+   "memory_mib": 100,
+   "limited_by": "cpu",
+   "p50_ms": 1.232,
+   "p99_ms": 3.442,
+   "date": "2026-12-27"
+  },
+  {
+   "operation": "producer",
+   "case": "unbatched",
+   "client": "elixir",
+   "version": "4929bb1",
+   "messages_per_second": 79292,
+   "per_second": [
+    73636,
+    80265,
+    80065,
+    81792
+   ],
+   "jitter": 0.04,
+   "cpu_seconds_per_million": 12.329,
+   "cpu_used": 0.98,
+   "memory_mib": 100,
+   "limited_by": "cpu",
+   "p50_ms": 1.221,
+   "p99_ms": 2.03,
+   "date": "2026-12-27"
+  },
+  {
+   "operation": "producer",
+   "case": "batched",
+   "client": "elixir",
+   "version": "4929bb1",
+   "messages_per_second": 241476,
+   "per_second": [
+    234936,
+    246768,
+    240350,
+    243736,
+    234582
+   ],
+   "jitter": 0.02,
+   "cpu_seconds_per_million": 4.13,
+   "cpu_used": 1.0,
+   "memory_mib": 118,
+   "limited_by": "cpu",
+   "p50_ms": 3.977,
+   "p99_ms": 6.57,
+   "date": "2026-12-27"
+  },
+  {
+   "operation": "producer",
+   "case": "batched",
+   "client": "elixir",
+   "version": "4929bb1",
+   "messages_per_second": 241585,
+   "per_second": [
+    235447,
+    246458,
+    249727,
+    252884,
+    224751
+   ],
+   "jitter": 0.043,
+   "cpu_seconds_per_million": 4.13,
+   "cpu_used": 1.0,
+   "memory_mib": 117,
+   "limited_by": "cpu",
+   "p50_ms": 4.004,
+   "p99_ms": 6.443,
+   "date": "2026-12-27"
+  },
+  {
+   "operation": "producer",
+   "case": "batched",
+   "client": "elixir",
+   "version": "4929bb1",
+   "messages_per_second": 241596,
+   "per_second": [
+    230764,
+    234823,
+    234136,
+    251363,
+    247247
+   ],
+   "jitter": 0.034,
+   "cpu_seconds_per_million": 4.125,
+   "cpu_used": 1.0,
+   "memory_mib": 118,
+   "limited_by": "cpu",
+   "p50_ms": 4.011,
+   "p99_ms": 6.424,
+   "date": "2026-12-27"
+  },
+  {
+   "operation": "producer",
+   "case": "batched-zstd",
+   "client": "elixir",
+   "version": "4929bb1",
+   "messages_per_second": 161753,
+   "per_second": [
+    154880,
+    162510,
+    162737,
+    161363,
+    162536,
+    162566,
+    162799,
+    164149
+   ],
+   "jitter": 0.017,
+   "cpu_seconds_per_million": 6.18,
+   "cpu_used": 1.0,
+   "memory_mib": 115,
+   "limited_by": "cpu",
+   "p50_ms": 6.112,
+   "p99_ms": 7.99,
+   "date": "2026-12-27"
+  },
+  {
+   "operation": "producer",
+   "case": "batched-zstd",
+   "client": "elixir",
+   "version": "4929bb1",
+   "messages_per_second": 161363,
+   "per_second": [
+    158314,
+    163653,
+    159360,
+    148324,
+    162902,
+    165880,
+    163595,
+    165266
+   ],
+   "jitter": 0.033,
+   "cpu_seconds_per_million": 6.194,
+   "cpu_used": 1.0,
+   "memory_mib": 111,
+   "limited_by": "cpu",
+   "p50_ms": 6.108,
+   "p99_ms": 8.159,
+   "date": "2026-12-27"
+  },
+  {
+   "operation": "producer",
+   "case": "batched-zstd",
+   "client": "elixir",
+   "version": "4929bb1",
+   "messages_per_second": 162697,
+   "per_second": [
+    165743,
+    159529,
+    162877,
+    160462,
+    163499,
+    164397,
+    164608,
+    166391
+   ],
+   "jitter": 0.014,
+   "cpu_seconds_per_million": 6.142,
+   "cpu_used": 1.0,
+   "memory_mib": 114,
+   "limited_by": "cpu",
+   "p50_ms": 6.07,
+   "p99_ms": 7.963,
+   "date": "2026-12-27"
+  },
+  {
+   "operation": "producer",
+   "case": "scaling-one",
+   "client": "elixir",
+   "version": "4929bb1",
+   "messages_per_second": 231097,
+   "per_second": [
+    231430,
+    230691,
+    212603,
+    217967,
+    238012,
+    239183,
+    241098,
+    234643
+   ],
+   "jitter": 0.042,
+   "cpu_seconds_per_million": 10.854,
+   "cpu_used": 2.51,
+   "memory_mib": 212,
+   "p50_ms": 8.443,
+   "p99_ms": 12.151,
+   "date": "2026-12-27"
+  },
+  {
+   "operation": "producer",
+   "case": "scaling-one",
+   "client": "elixir",
+   "version": "4929bb1",
+   "messages_per_second": 230772,
+   "per_second": [
+    222158,
+    233010,
+    231300,
+    230120,
+    237332,
+    233989,
+    238859,
+    224725
+   ],
+   "jitter": 0.023,
+   "cpu_seconds_per_million": 10.883,
+   "cpu_used": 2.51,
+   "memory_mib": 170,
+   "p50_ms": 8.447,
+   "p99_ms": 12.466,
+   "date": "2026-12-27"
+  },
+  {
+   "operation": "producer",
+   "case": "scaling-one",
+   "client": "elixir",
+   "version": "4929bb1",
+   "messages_per_second": 231011,
+   "per_second": [
+    225802,
+    226332,
+    210151,
+    230692,
+    239685,
+    239125,
+    239112,
+    234691
+   ],
+   "jitter": 0.041,
+   "cpu_seconds_per_million": 10.838,
+   "cpu_used": 2.5,
+   "memory_mib": 213,
+   "p50_ms": 8.434,
+   "p99_ms": 12.197,
+   "date": "2026-12-27"
+  },
+  {
+   "operation": "producer",
+   "case": "scaling-workers",
+   "client": "elixir",
+   "version": "4929bb1",
+   "messages_per_second": 389880,
+   "per_second": [
+    391387,
+    383404,
+    377762,
+    405903
+   ],
+   "jitter": 0.027,
+   "cpu_seconds_per_million": 8.518,
+   "cpu_used": 3.32,
+   "memory_mib": 157,
+   "p50_ms": 4.968,
+   "p99_ms": 7.926,
+   "date": "2026-12-27"
+  },
+  {
+   "operation": "producer",
+   "case": "scaling-workers",
+   "client": "elixir",
+   "version": "4929bb1",
+   "messages_per_second": 398793,
+   "per_second": [
+    397378,
+    385669,
+    403670,
+    410596
+   ],
+   "jitter": 0.023,
+   "cpu_seconds_per_million": 8.319,
+   "cpu_used": 3.32,
+   "memory_mib": 158,
+   "p50_ms": 4.866,
+   "p99_ms": 7.617,
+   "date": "2026-12-27"
+  },
+  {
+   "operation": "producer",
+   "case": "scaling-workers",
+   "client": "elixir",
+   "version": "4929bb1",
+   "messages_per_second": 390509,
+   "per_second": [
+    385542,
+    390445,
+    382209,
+    402123
+   ],
+   "jitter": 0.019,
+   "cpu_seconds_per_million": 8.472,
+   "cpu_used": 3.31,
+   "memory_mib": 159,
+   "p50_ms": 4.966,
+   "p99_ms": 8.11,
+   "date": "2026-12-27"
+  },
+  {
+   "operation": "producer",
+   "case": "scaling-connections",
+   "client": "elixir",
+   "version": "4929bb1",
+   "messages_per_second": 384597,
+   "per_second": [
+    397789,
+    386903,
+    385093,
+    360340
+   ],
+   "jitter": 0.036,
+   "cpu_seconds_per_million": 8.495,
+   "cpu_used": 3.27,
+   "memory_mib": 154,
+   "p50_ms": 5.008,
+   "p99_ms": 8.395,
+   "date": "2026-12-27"
+  },
+  {
+   "operation": "producer",
+   "case": "scaling-connections",
+   "client": "elixir",
+   "version": "4929bb1",
+   "messages_per_second": 388933,
+   "per_second": [
+    389918,
+    349816,
+    391457,
+    410914
+   ],
+   "jitter": 0.058,
+   "cpu_seconds_per_million": 8.423,
+   "cpu_used": 3.28,
+   "memory_mib": 162,
+   "p50_ms": 4.95,
+   "p99_ms": 8.827,
+   "date": "2026-12-27"
+  },
+  {
+   "operation": "producer",
+   "case": "scaling-connections",
+   "client": "elixir",
+   "version": "4929bb1",
+   "messages_per_second": 386972,
+   "per_second": [
+    359686,
+    386567,
+    387111,
+    410513
+   ],
+   "jitter": 0.047,
+   "cpu_seconds_per_million": 8.405,
+   "cpu_used": 3.25,
+   "memory_mib": 152,
+   "p50_ms": 4.963,
+   "p99_ms": 8.465,
+   "date": "2026-12-27"
+  },
+  {
+   "operation": "producer",
+   "case": "scaling-partitions",
+   "client": "elixir",
+   "version": "4929bb1",
+   "messages_per_second": 385509,
+   "per_second": [
+    380684,
+    395859,
+    404569,
+    405452
+   ],
+   "jitter": 0.025,
+   "cpu_seconds_per_million": 8.431,
+   "cpu_used": 3.25,
+   "memory_mib": 208,
+   "p50_ms": 4.804,
+   "p99_ms": 10.7,
+   "date": "2026-12-27"
+  },
+  {
+   "operation": "producer",
+   "case": "scaling-partitions",
+   "client": "elixir",
+   "version": "4929bb1",
+   "messages_per_second": 379508,
+   "per_second": [
+    397158,
+    380626,
+    406779,
+    406826
+   ],
+   "jitter": 0.027,
+   "cpu_seconds_per_million": 8.386,
+   "cpu_used": 3.18,
+   "memory_mib": 207,
+   "p50_ms": 5.208,
+   "p99_ms": 10.511,
+   "date": "2026-12-27"
+  },
+  {
+   "operation": "producer",
+   "case": "scaling-partitions",
+   "client": "elixir",
+   "version": "4929bb1",
+   "messages_per_second": 377254,
+   "per_second": [
+    390220,
+    383089,
+    411566,
+    397750
+   ],
+   "jitter": 0.027,
+   "cpu_seconds_per_million": 8.458,
+   "cpu_used": 3.19,
+   "memory_mib": 215,
+   "p50_ms": 5.034,
+   "p99_ms": 10.633,
+   "date": "2026-12-27"
   }
  ]
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Benchmark the clients and write docs/results.json. See README.md."""
+"""Benchmark the clients and update docs/results.json. See README.md."""
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -46,9 +46,6 @@ CASES = {
     "scaling-connections": SCALING | {"workers": 2, "connections": 2},
     "scaling-partitions": SCALING | {"partitions": 2},
 }
-
-# Bytes that the largest case writes, with some room.
-DISK_NEEDED = 13_000_000_000
 
 
 def compose(*args, **options):
@@ -144,13 +141,14 @@ def rates(counts, warmup, total):
     return [round((after - before) / (end - start)) for (start, before), (end, after) in pairwise(measured)]
 
 
-def check_disk():
+def check_disk(messages):
     """At its disk limit, in docker-compose.yml, Pulsar hangs consumers instead of failing them."""
     output = compose("exec", "-T", "pulsar", "df", "-Pk", "/pulsar", stdout=subprocess.PIPE).stdout
     size, _used, available = (int(kib) * 1024 for kib in output.splitlines()[-1].split()[1:4])
     spare = available - size * 0.05
-    if spare < DISK_NEEDED:
-        raise SystemExit(f"Docker needs {(DISK_NEEDED - spare) / 1e9:.1f} GB more free disk")
+    needed = messages * SETTINGS["size"] * 1.1
+    if spare < needed:
+        raise SystemExit(f"Docker needs {(needed - spare) / 1e9:.1f} GB more free disk")
 
 
 def percentile(samples, percent):
@@ -178,12 +176,38 @@ def summarize(raw, messages, cpus=1):
     return summary
 
 
-def elixir_source():
-    """Where pulsar-elixir is built from, and a version that tells apart commits between releases."""
-    config = json.loads(compose("--profile", "client", "config", "--format", "json", stdout=subprocess.PIPE).stdout)
-    source = config["services"]["elixir"]["build"]["additional_contexts"]["pulsar_elixir"]
-    ref = source.partition("#")[2]
-    return source, ref[:7] if len(ref) == 40 else ref or "checkout"
+def services():
+    config = compose("--profile", "client", "config", "--format", "json", stdout=subprocess.PIPE).stdout
+    return json.loads(config)["services"]
+
+
+def elixir_version(service):
+    """A version of pulsar-elixir that tells apart commits between releases."""
+    ref = service["build"]["additional_contexts"]["pulsar_elixir"].partition("#")[2]
+    return ref[:7] if len(ref) == 40 else ref or "checkout"
+
+
+def setup(pulsar):
+    """What has to be the same for two results to be compared."""
+    docker = json.loads(subprocess.check_output(["docker", "info", "--format", "{{json .}}"]))
+    return {
+        "pulsar": pulsar["image"],
+        "docker": {key: docker[key] for key in ("ServerVersion", "OperatingSystem", "Architecture", "NCPU", "MemTotal")},
+        "settings": SETTINGS,
+        "cases": CASES,
+        "unsupported": UNSUPPORTED,
+    }
+
+
+def runs_to_keep(results, setup, operations, cases, clients):
+    """The runs in earlier results that a new measurement does not replace."""
+    kept = [run for run in results.get("runs", [])
+            if not (run["operation"] in operations and run["case"] in cases and run["client"] in clients)]
+    changed = [key for key in setup if results.get(key) != setup[key]]
+    if kept and changed:
+        raise SystemExit(f"The other results were measured with different {', '.join(changed)}. "
+                         "Run everything, or use --output to write to another file.")
+    return kept
 
 
 def run_case(operation, case, clients):
@@ -195,7 +219,8 @@ def run_case(operation, case, clients):
     # A new broker each time, so that data does not accumulate from one repetition to the next.
     compose("up", "--detach", "--wait", "pulsar")
     try:
-        check_disk()
+        # Consumers read the same topic, and each producer writes one of its own.
+        check_disk((messages + config["warmup"]) * (1 if operation == "consumer" else len(clients)))
         if operation == "consumer":
             print(f"{case}: filling the topic", flush=True)
             create_topic(config)
@@ -233,31 +258,29 @@ def main():
     parser.add_argument("--clients", nargs="+", choices=CLIENTS, default=CLIENTS)
     parser.add_argument("--cases", nargs="+", choices=CASES, default=list(CASES))
     parser.add_argument("--repetitions", type=int, default=3)
-    parser.add_argument("--output", type=Path, default=ROOT / "docs/results.json")
+    parser.add_argument("--output", type=Path, default=ROOT / "docs/results.json",
+                        help="results to update: what is not measured again stays (default: docs/results.json)")
     args = parser.parse_args()
     operations = [args.operation] if args.operation else ["consumer", "producer"]
 
-    compose("build", *CLIENTS)
-    source, elixir_version = elixir_source()
+    config = services()
+    current = setup(config["pulsar"])
+    previous = json.loads(args.output.read_text()) if args.output.exists() else {}
+    kept = runs_to_keep(previous, current, operations, args.cases, args.clients)
+    # The Go client also fills the topics that consumers read.
+    compose("build", *{"go", *args.clients})
     runs = []
     for operation in operations:
         for case in args.cases:
             for repetition in range(args.repetitions):
                 first = repetition % len(args.clients)
                 runs += run_case(operation, case, args.clients[first:] + args.clients[:first])
+    date = datetime.now(timezone.utc).date().isoformat()
     for run in runs:
+        run["date"] = date
         if run["client"] == "elixir":
-            run["version"] = elixir_version
-    docker = json.loads(subprocess.check_output(["docker", "info", "--format", "{{json .}}"]))
-    args.output.write_text(json.dumps({
-        "date": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "docker": {key: docker[key] for key in ("ServerVersion", "OperatingSystem", "Architecture", "NCPU", "MemTotal")},
-        "elixir_source": source,
-        "settings": SETTINGS,
-        "cases": CASES,
-        "unsupported": UNSUPPORTED,
-        "runs": runs,
-    }, indent=1) + "\n")
+            run["version"] = elixir_version(config["elixir"])
+    args.output.write_text(json.dumps(current | {"runs": kept + runs}, indent=1) + "\n")
     report(runs)
 
 

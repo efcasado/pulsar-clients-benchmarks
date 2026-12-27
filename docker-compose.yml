@@ -41,7 +41,7 @@ services:
       context: elixir
       dockerfile: pulsar-elixir/Dockerfile
       additional_contexts:
-        pulsar_elixir: ${PULSAR_ELIXIR:-https://github.com/efcasado/pulsar-elixir.git#cb187c4c6bdfe519641daf578884949486efe319}
+        pulsar_elixir: ${PULSAR_ELIXIR:-https://github.com/efcasado/pulsar-elixir.git#4929bb168b6aaf7234f8060cf8337e2d524afa3f}
 
   pulsar_ex:
     <<: *client
