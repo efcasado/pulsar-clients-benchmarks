@@ -7,77 +7,124 @@ from datetime import datetime, timezone
 from itertools import pairwise
 import json
 from math import ceil
+import os
 from pathlib import Path
+from random import Random
 from statistics import mean, median, pstdev
 import subprocess
 import time
 from urllib.error import HTTPError
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
+from uuid import UUID
 
 ROOT = Path(__file__).parent
 CLIENTS = ["elixir", "go", "java"]
 
 # Timing every send slows some clients down far more than others, so senders time one in latency_every.
 SETTINGS = {"size": 1024, "receiver_queue": 1000, "batch_size": 100, "batch_delay_ms": 5, "latency_every": 100}
-# Messages measured in each run. A fifth as many are handled first, as a warmup.
+# Which CPUs a client gets. Pulsar has 1 to 4, in docker-compose.yml.
+CPUS = {1: "0", 4: "0,5-7"}
+
+# A worker is a producer or a consumer. Without partitions, the topic is not a partitioned one.
+SINGLE = {"cpus": 1, "workers": 1, "connections": 1, "partitions": 0}
+# A single CPU leaves nothing to run in parallel. The senders are as many in each case, to change one thing at a time.
+SCALING = SINGLE | {"cpus": 4, "batching": True, "compression": "none", "concurrency": 2000,
+                    "producer": 2_000_000, "consumer": 4_000_000}
+# The producer and consumer values are the messages measured in each run. A fifth as many are handled first, as a warmup.
 CASES = {
-    "unbatched": {"batching": False, "compression": "none", "concurrency": 100,
-                  "producer": 400_000, "consumer": 1_000_000},
+    "unbatched": SINGLE | {"batching": False, "compression": "none", "concurrency": 100,
+                           "producer": 400_000, "consumer": 1_000_000},
     # Enough senders to keep several batches in flight.
-    "batched": {"batching": True, "compression": "none", "concurrency": 1000,
-                "producer": 1_500_000, "consumer": 4_000_000},
-    "batched-zstd": {"batching": True, "compression": "zstd", "concurrency": 1000,
-                     "producer": 1_500_000, "consumer": 5_000_000},
+    "batched": SINGLE | {"batching": True, "compression": "none", "concurrency": 1000,
+                         "producer": 1_500_000, "consumer": 4_000_000},
+    "batched-zstd": SINGLE | {"batching": True, "compression": "zstd", "concurrency": 1000,
+                              "producer": 1_500_000, "consumer": 4_000_000},
+    "scaling-one": SCALING,
+    "scaling-workers": SCALING | {"workers": 2},
+    "scaling-connections": SCALING | {"workers": 2, "connections": 2},
+    "scaling-partitions": SCALING | {"partitions": 2},
 }
 
 # Bytes that the largest case writes, with some room.
-DISK_NEEDED = 6_500_000_000
+DISK_NEEDED = 8_000_000_000
 
 
 def compose(*args, **options):
     return subprocess.run(["docker", "compose", *args], cwd=ROOT, check=True, text=True, **options)
 
 
+def events(count, size):
+    """Distinct JSON events of the same size, which compress about as well as real ones."""
+    random = Random(1)
+    words = ["delivery", "please", "leave", "the", "parcel", "with", "a", "neighbour", "at", "door", "call", "before"]
+    for number in range(count):
+        event = {
+            "id": str(UUID(int=random.getrandbits(128))),
+            "type": random.choice(["order.created", "order.paid", "order.shipped", "order.cancelled"]),
+            "time": f"2026-{random.randint(1, 12):02}-{random.randint(1, 28):02}T{random.randint(0, 23):02}:"
+                    f"{random.randint(0, 59):02}:{random.randint(0, 59):02}.{random.randint(0, 999):03}Z",
+            "customer": {"id": random.randint(1, 10**7), "country": random.choice(["DE", "ES", "FR", "SE", "US"]),
+                         "session": f"{random.getrandbits(128):032x}"},
+            "items": [{"sku": f"SKU-{random.randint(1, 99999):05}", "quantity": random.randint(1, 5),
+                       "price": random.randint(100, 50_000) / 100, "currency": "EUR"}
+                      for _ in range(random.randint(3, 6))],
+            "number": number,
+            "note": "",
+        }
+        missing = size - len(json.dumps(event))
+        event["note"] = " ".join(random.choice(words) for _ in range(missing))[:missing]
+        yield json.dumps(event)
+
+
 def run_client(client, config):
-    output = compose("run", "--rm", "-T", client, json.dumps(config), stdout=subprocess.PIPE, timeout=1800).stdout
-    return json.loads(output.splitlines()[-1])
-
-
-def run_consumer(client, config):
-    """Run a consumer, which counts its own messages: Pulsar counts those it delivered, handled or not."""
-    raw = run_client(client, config)
-    return raw | {"per_second": complete_seconds(raw)}
-
-
-def complete_seconds(raw):
-    return [raw["per_second"].get(str(second), 0) for second in range(raw["duration_us"] // 1_000_000)]
-
-
-def run_producer(client, config):
-    """Run a producer while the broker counts its messages, which costs the client nothing."""
-    address = compose("port", "pulsar", "8080", stdout=subprocess.PIPE).stdout.strip()
+    """Run a client while the broker counts its messages, which costs the client nothing."""
+    address = admin_address()
     counts = []
     with ThreadPoolExecutor() as pool:
-        running = pool.submit(run_client, client, config)
+        running = pool.submit(measure, client, config)
         while not running.done():
-            counts.append((time.monotonic(), messages_in(address, config["topic"])))
+            counts.append((time.monotonic(), broker_count(address, config)))
             time.sleep(1)
-    raw = running.result()
     total = config["warmup"] + config["messages"]
-    received = messages_in(address, config["topic"])
-    if received != total:
-        raise SystemExit(f"{client} sent {total} messages, but Pulsar received {received}")
+    raw = running.result()
+    if (count := broker_count(address, config)) != total:
+        raise SystemExit(f"{client} handled {total} messages, but Pulsar counted {count}")
     return raw | {"per_second": rates(counts, config["warmup"], total)}
 
 
-def messages_in(address, topic):
+def measure(client, config):
+    payloads = "".join(events(1000, config["size"])) if config["operation"] == "producer" else ""
+    output = compose("run", "--rm", "-T", client, json.dumps(config), input=payloads, stdout=subprocess.PIPE,
+                     timeout=1800, env=os.environ | {"CLIENT_CPUS": CPUS[config["cpus"]]}).stdout
+    return json.loads(output.splitlines()[-1])
+
+
+def broker_count(address, config):
+    """Messages the topic received, or delivered to the subscription."""
     try:
-        with urlopen(f"http://{address}/admin/v2/persistent/public/default/{topic}/stats") as response:
-            return json.load(response)["msgInCounter"]
+        with admin(address, f"{config['topic']}/{'partitioned-stats' if config['partitions'] else 'stats'}") as response:
+            stats = json.load(response)
     except HTTPError as error:
         if error.code == 404:  # The client has not created the topic yet.
             return 0
         raise
+    if config["operation"] == "producer":
+        return stats["msgInCounter"]
+    return stats["subscriptions"].get(config["subscription"], {}).get("msgOutCounter", 0)
+
+
+def admin_address():
+    return compose("port", "pulsar", "8080", stdout=subprocess.PIPE).stdout.strip()
+
+
+def admin(address, path, **request):
+    return urlopen(Request(f"http://{address}/admin/v2/persistent/public/default/{path}", **request))
+
+
+def create_topic(config):
+    if config["partitions"]:
+        admin(admin_address(), f"{config['topic']}/partitions", method="PUT", data=str(config["partitions"]).encode(),
+              headers={"Content-Type": "application/json"}).close()
 
 
 def rates(counts, warmup, total):
@@ -100,7 +147,7 @@ def percentile(samples, percent):
     return sorted(samples)[ceil(len(samples) * percent / 100) - 1]
 
 
-def summarize(raw, messages):
+def summarize(raw, messages, cpus=1):
     per_second = raw["per_second"]
     cpu_used = raw["cpu_us"] / raw["duration_us"]
     summary = {
@@ -110,9 +157,11 @@ def summarize(raw, messages):
         "jitter": round(pstdev(per_second) / mean(per_second), 3) if per_second else None,
         "cpu_seconds_per_million": round(raw["cpu_us"] / messages, 3),
         "cpu_used": round(cpu_used, 2),
-        "limited_by": "client" if cpu_used >= 0.9 else "broker",
         "memory_mib": round(raw["memory_peak"] / 1024**2),
     }
+    # With more CPUs, a client can be at the limit of one thread while the other CPUs are idle.
+    if cpus == 1:
+        summary["limited_by"] = "client" if cpu_used >= 0.9 else "broker"
     if raw["latency_us"]:
         summary |= {f"p{p}_ms": percentile(raw["latency_us"], p) / 1000 for p in (50, 99)}
     return summary
@@ -129,7 +178,7 @@ def elixir_source():
 def run_case(operation, case, clients):
     settings = CASES[case]
     messages = settings[operation]
-    config = SETTINGS | {key: settings[key] for key in ("batching", "compression", "concurrency")}
+    config = SETTINGS | {key: value for key, value in settings.items() if key not in ("producer", "consumer")}
     config |= {"operation": operation, "topic": "drain", "messages": messages, "warmup": messages // 5}
 
     # A new broker each time, so that data does not accumulate from one repetition to the next.
@@ -138,11 +187,13 @@ def run_case(operation, case, clients):
         check_disk()
         if operation == "consumer":
             print(f"{case}: filling the topic", flush=True)
-            run_client("go", config | {"operation": "producer", "concurrency": 1000})
+            create_topic(config)
+            run_client("go", config | {"operation": "producer", "concurrency": 1000, "workers": 1, "connections": 1})
         for client in clients:
-            own = {"subscription": client} if operation == "consumer" else {"topic": client}
-            measure = run_producer if operation == "producer" else run_consumer
-            result = summarize(measure(client, config | own), messages)
+            own = config | ({"subscription": client} if operation == "consumer" else {"topic": client})
+            if operation == "producer":
+                create_topic(own)
+            result = summarize(run_client(client, own), messages, settings["cpus"])
             print(f"{operation} {case} {client}: {result}", flush=True)
             yield {"operation": operation, "case": case, "client": client} | result
     finally:
@@ -158,7 +209,7 @@ def report(runs):
             for field in ("messages_per_second", "jitter", "cpu_seconds_per_million", "cpu_used", "memory_mib")
         )
         print(f"{' '.join(key):33}{rate:>10,.0f}{jitter:>8.1%}{cpu:>10.2f}{cpu_used:>10.0%}{memory:>6.0f}"
-              f"  {'/'.join(sorted({run['limited_by'] for run in group}))}")
+              f"  {'/'.join(sorted({run.get('limited_by', '') for run in group}))}")
 
 
 def main():

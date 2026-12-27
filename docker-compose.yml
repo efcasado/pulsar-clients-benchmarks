@@ -1,10 +1,10 @@
 name: pulsar-clients-benchmark
 
 # Clients and Pulsar are pinned to different CPUs so that neither takes time from the other.
-# A client has a single CPU, so any time that CPU is idle was spent waiting for Pulsar.
+# With a single CPU, any time that a client's CPU is idle was spent waiting for Pulsar.
 x-client: &client
   profiles: [client]
-  cpuset: "0"
+  cpuset: ${CLIENT_CPUS:-0}
   mem_limit: 2g
   memswap_limit: 2g
 
@@ -40,7 +40,7 @@ services:
     build:
       context: elixir
       additional_contexts:
-        pulsar_elixir: ${PULSAR_ELIXIR:-https://github.com/efcasado/pulsar-elixir.git#87f3a98c58e2fe03c37b9355ddcb0f159ab11306}
+        pulsar_elixir: ${PULSAR_ELIXIR:-https://github.com/efcasado/pulsar-elixir.git#cb187c4c6bdfe519641daf578884949486efe319}
 
   go:
     <<: *client

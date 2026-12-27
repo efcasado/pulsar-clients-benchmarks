@@ -3,36 +3,32 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.Arrays;
 import java.util.List;
-import java.util.Map;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.apache.pulsar.client.api.*;
 
 public final class Benchmark {
   record Config(String operation, String topic, String subscription, int messages, int warmup, int size,
                 int concurrency, int receiver_queue, boolean batching, int batch_size, int batch_delay_ms,
-                String compression, int latency_every) {}
+                String compression, int latency_every, int workers, int connections) {}
 
   record Result(String version, long duration_us, long cpu_us, long memory_peak,
-                Map<Long, Integer> per_second, List<Long> latency_us) {}
+                List<Long> latency_us) {}
 
   static final class Measurement {
     final long cpu = cpuUs();
     final long started = System.nanoTime();
-    final Map<Long, Integer> perSecond = new HashMap<>();
     final List<Long> latency = new ArrayList<>();
-
-    void count(int messages) {
-      perSecond.merge((System.nanoTime() - started) / 1_000_000_000, messages, Integer::sum);
-    }
 
     Result finish() {
       return new Result(PulsarClient.class.getPackage().getImplementationVersion(),
           (System.nanoTime() - started) / 1_000, cpuUs() - cpu,
-          Long.parseLong(read("memory.peak").strip()), perSecond, latency);
+          Long.parseLong(read("memory.peak").strip()), latency);
     }
 
     static long cpuUs() {
@@ -51,51 +47,74 @@ public final class Benchmark {
   public static void main(String[] args) throws Exception {
     Gson json = new Gson();
     Config c = json.fromJson(args[0], Config.class);
-    try (PulsarClient client = PulsarClient.builder().serviceUrl("pulsar://pulsar:6650").build()) {
-      System.out.println(json.toJson(c.operation.equals("consumer") ? consume(client, c) : produce(client, c)));
+    // A client opens one connection to the broker.
+    List<PulsarClient> clients = new ArrayList<>();
+    for (int i = 0; i < c.connections; i++) {
+      clients.add(PulsarClient.builder().serviceUrl("pulsar://pulsar:6650").build());
     }
+    System.out.println(json.toJson(c.operation.equals("consumer") ? consume(clients, c) : produce(clients, c)));
+    System.exit(0);
   }
 
-  static Result consume(PulsarClient client, Config c) throws Exception {
-    try (Consumer<byte[]> consumer = client.newConsumer().topic(c.topic).subscriptionName(c.subscription)
-        .subscriptionType(SubscriptionType.Shared)
-        .subscriptionInitialPosition(SubscriptionInitialPosition.Earliest)
-        .receiverQueueSize(c.receiver_queue).subscribe()) {
-      for (int i = 0; i < c.warmup; i++) receive(consumer, c);
-      Measurement m = new Measurement();
-      for (int i = 1; i <= c.messages; i++) {
-        receive(consumer, c);
-        if (i % 100 == 0) m.count(100);
-      }
-      return m.finish();
+  static Result consume(List<PulsarClient> clients, Config c) throws Exception {
+    List<Consumer<byte[]>> consumers = new ArrayList<>();
+    for (int i = 0; i < c.workers; i++) {
+      consumers.add(clients.get(i % clients.size()).newConsumer().topic(c.topic).subscriptionName(c.subscription)
+          .subscriptionType(SubscriptionType.Shared)
+          .subscriptionInitialPosition(SubscriptionInitialPosition.Earliest)
+          .receiverQueueSize(c.receiver_queue).subscribe());
     }
+    AtomicInteger handled = new AtomicInteger();
+    CountDownLatch warm = new CountDownLatch(1);
+    CountDownLatch done = new CountDownLatch(1);
+    for (Consumer<byte[]> consumer : consumers) {
+      new Thread(() -> {
+        try {
+          while (true) {
+            Message<byte[]> message = consumer.receive();
+            if (message.getData().length != c.size) throw new IllegalStateException("unexpected payload size");
+            consumer.acknowledge(message);
+            int count = handled.incrementAndGet();
+            if (count == c.warmup) warm.countDown();
+            if (count == c.warmup + c.messages) done.countDown();
+          }
+        } catch (Exception e) {
+          e.printStackTrace();
+          System.exit(1);
+        }
+      }).start();
+    }
+    warm.await();
+    Measurement m = new Measurement();
+    done.await();
+    return m.finish();
   }
 
-  static void receive(Consumer<byte[]> consumer, Config c) throws Exception {
-    Message<byte[]> message = consumer.receive();
-    if (message.getData().length != c.size) throw new IllegalStateException("unexpected payload size");
-    consumer.acknowledge(message);
-  }
-
-  static Result produce(PulsarClient client, Config c) throws Exception {
-    try (Producer<byte[]> producer = client.newProducer().topic(c.topic)
-        .maxPendingMessages(c.concurrency).enableBatching(c.batching).batchingMaxMessages(c.batch_size)
-        .batchingMaxPublishDelay(c.batch_delay_ms, TimeUnit.MILLISECONDS)
-        .compressionType(CompressionType.valueOf(c.compression.toUpperCase())).create()) {
-      sendAll(producer, c.warmup, c);
-      return sendAll(producer, c.messages, c).finish();
+  static Result produce(List<PulsarClient> clients, Config c) throws Exception {
+    List<Producer<byte[]>> producers = new ArrayList<>();
+    for (int i = 0; i < c.workers; i++) {
+      producers.add(clients.get(i % clients.size()).newProducer().topic(c.topic)
+          .maxPendingMessages(c.concurrency).enableBatching(c.batching).batchingMaxMessages(c.batch_size)
+          .batchingMaxPublishDelay(c.batch_delay_ms, TimeUnit.MILLISECONDS)
+          .compressionType(CompressionType.valueOf(c.compression.toUpperCase())).create());
     }
+    byte[] payloads = System.in.readAllBytes();
+    sendAll(producers, payloads, c.warmup, c);
+    return sendAll(producers, payloads, c.messages, c).finish();
   }
 
   // Each of the concurrent senders waits for its message to be acknowledged before sending the next.
-  static Measurement sendAll(Producer<byte[]> producer, int messages, Config c) throws Exception {
-    byte[] payload = new byte[c.size];
+  static Measurement sendAll(List<Producer<byte[]>> producers, byte[] payloads, int messages, Config c)
+      throws Exception {
     Measurement m = new Measurement();
     try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
       List<Future<?>> senders = new ArrayList<>();
       for (int s = 0; s < c.concurrency; s++) {
         int sender = s;
         senders.add(executor.submit(() -> {
+          Producer<byte[]> producer = producers.get(sender % producers.size());
+          int offset = sender * c.size % payloads.length;
+          byte[] payload = Arrays.copyOfRange(payloads, offset, offset + c.size);
           List<Long> latency = new ArrayList<>();
           for (int i = 0; i < messages / c.concurrency; i++) {
             boolean sampled = (sender + i) % c.latency_every == 0;

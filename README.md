@@ -7,7 +7,7 @@ Compares the throughput, CPU cost and memory use of Apache Pulsar clients:
 
 ## Run
 
-You need Docker with at least 5 CPUs, 8 GiB of memory and 6.5 GB of free disk below 95% use, and Python or [mise](https://mise.jdx.dev).
+You need Docker with at least 8 CPUs, 8 GiB of memory and 8 GB of free disk below 95% use, and Python or [mise](https://mise.jdx.dev).
 
 ```sh
 python3 run.py                                        # everything, into docs/results.json
@@ -43,18 +43,26 @@ time, and removes it. Pulsar's admin API is published on a free port of localhos
 stats. Each client is a small program in a container, which takes its settings as JSON and prints its
 measurements as JSON.
 
-`docker-compose.yml` sets the versions and resources. Pulsar has 4 CPUs and 6 GiB. A client has one
-CPU of its own and 2 GiB.
+`docker-compose.yml` sets the versions and resources. Pulsar has 4 CPUs and 6 GiB. A client has 2 GiB
+and one CPU of its own, or four in the scaling cases.
 
 - **Consumer:** the Go client fills a topic. Each client then drains it from the start
   through a new shared subscription, with one consumer that acknowledges every message.
 - **Producer:** concurrent senders publish through one producer, to a topic of the client's own.
   Each waits for its message to be acknowledged before it sends the next. There are 100 senders, or
   1,000 with batching, so that several batches of 100 messages can be in flight.
+- **Scaling:** both of the above with four CPUs for the client and 2,000 senders, in batches. The
+  cases are one worker (a producer or a consumer), two that share a connection, two with a connection
+  each, and one on a topic with two partitions. A client opens one connection, so two connections
+  take two clients.
 
 A client's own measurements take some of the CPU time being measured, and more in some languages than
 in others, so a producer does little of it. Pulsar counts its messages, which `run.py` reads every
-second, and each sender times one message in 100.
+second, and each sender times one message in 100. It counts a consumer's too, but only for the jitter:
+it counts messages when it delivers them, so a consumer reports when it has handled the last.
+
+Messages are JSON events of 1 KiB, which `run.py` generates and hands to the producers. In batches of
+100, zstd makes them about 4.6 times smaller with each client.
 
 Each run first handles a fifth as many messages, unmeasured, as a warmup. The cases, message counts
 and client settings are at the top of `run.py`. To add a client, add its program, its service in
@@ -70,10 +78,10 @@ by the broker with a striped bar.
 | Messages/s | Measured messages over the time taken to handle them |
 | Jitter | How much throughput varies from second to second: standard deviation over mean |
 | CPU s per 1M | CPU time the client's container used per million messages |
-| CPU used | Share of the client's one CPU that was busy |
+| CPU used | Average number of CPUs that the client kept busy, as a percentage of one |
 | Peak MiB | Most memory the container used, including startup, warmup and file cache |
 | p50, p99 ms | Time from sending a message to its acknowledgement, for one in 100 of a producer's messages |
-| Limited by | `broker` if the client's CPU was idle for more than 10% of the run, otherwise `client` |
+| Limited by | `broker` if the client's CPU was idle for more than 10% of the run, otherwise `client`. Not given for the scaling cases, where one thread can be the limit while other CPUs are idle |
 
 **Compare throughput only between runs limited by the client.** A client limited by the broker was
 waiting for messages or acknowledgements, so it might go faster with a faster broker. Its CPU cost
@@ -86,6 +94,5 @@ Keep in mind that:
 - With one CPU, the JVM chooses its serial garbage collector.
 - Pulsar does not write messages to its journal, so producers see lower latency than they would
   with a durable setup.
-- Payloads are zeros, which compress far better than real data.
 - Docker Desktop pins containers to its virtual machine's CPUs, not to the host's.
 - Three repetitions on one machine show large differences, not small ones.
