@@ -61,7 +61,6 @@ public final class Benchmark {
     for (int i = 0; i < c.workers; i++) {
       consumers.add(clients.get(i % clients.size()).newConsumer().topic(c.topic).subscriptionName(c.subscription)
           .subscriptionType(SubscriptionType.Shared)
-          .subscriptionInitialPosition(SubscriptionInitialPosition.Earliest)
           .receiverQueueSize(c.receiver_queue).subscribe());
     }
     AtomicInteger handled = new AtomicInteger();

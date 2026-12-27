@@ -4,7 +4,7 @@ WORKDIR /app
 RUN mix local.hex --force && mix local.rebar --force
 COPY --from=pulsar_elixir mix.exs /pulsar_elixir/
 COPY --from=pulsar_elixir lib /pulsar_elixir/lib
-COPY mix.exs mix.lock ./
+COPY pulsar-elixir/mix.exs pulsar-elixir/mix.lock ./
 RUN mix deps.get && mix compile
-COPY benchmark.exs ./
-ENTRYPOINT ["mix", "run", "--no-compile", "benchmark.exs"]
+COPY benchmark.exs pulsar-elixir/client.exs ./
+ENTRYPOINT ["mix", "run", "--no-compile", "client.exs"]
