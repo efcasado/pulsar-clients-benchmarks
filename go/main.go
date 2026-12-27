@@ -20,6 +20,7 @@ type config struct {
 	ReceiverQueue                               int `json:"receiver_queue"`
 	BatchSize                                   int `json:"batch_size"`
 	BatchDelayMS                                int `json:"batch_delay_ms"`
+	LatencyEvery                                int `json:"latency_every"`
 }
 
 type result struct {
@@ -28,17 +29,18 @@ type result struct {
 	CPUUS      int           `json:"cpu_us"`
 	MemoryPeak int           `json:"memory_peak"`
 	PerSecond  map[int64]int `json:"per_second"`
-	LatencyUS  map[int64]int `json:"latency_us"`
+	LatencyUS  []int64       `json:"latency_us"`
 }
 
 type measurement struct {
-	started            time.Time
-	cpu                int
-	perSecond, latency map[int64]int
+	started   time.Time
+	cpu       int
+	perSecond map[int64]int
+	latency   []int64
 }
 
 func start() measurement {
-	return measurement{cpu: cpuUS(), started: time.Now(), perSecond: map[int64]int{}, latency: map[int64]int{}}
+	return measurement{cpu: cpuUS(), started: time.Now(), perSecond: map[int64]int{}}
 }
 
 func (m measurement) count(messages int) {
@@ -132,31 +134,30 @@ func produce(client pulsar.Client, c config) result {
 func sendAll(producer pulsar.Producer, messages int, c config) measurement {
 	payload := make([]byte, c.Size)
 	m := start()
-	done := make(chan measurement)
+	done := make(chan []int64)
 	for sender := 0; sender < c.Concurrency; sender++ {
 		go func() {
-			own := measurement{started: m.started, perSecond: map[int64]int{}, latency: map[int64]int{}}
+			var latency []int64
 			ack := make(chan error, 1)
 			for i := 0; i < messages/c.Concurrency; i++ {
-				before := time.Now()
+				sampled := (sender+i)%c.LatencyEvery == 0
+				var before time.Time
+				if sampled {
+					before = time.Now()
+				}
 				// Send flushes the batch it adds to, which would defeat batching.
 				producer.SendAsync(context.Background(), &pulsar.ProducerMessage{Payload: payload},
 					func(_ pulsar.MessageID, _ *pulsar.ProducerMessage, err error) { ack <- err })
 				check(<-ack)
-				own.latency[time.Since(before).Microseconds()]++
-				own.count(1)
+				if sampled {
+					latency = append(latency, time.Since(before).Microseconds())
+				}
 			}
-			done <- own
+			done <- latency
 		}()
 	}
 	for sender := 0; sender < c.Concurrency; sender++ {
-		own := <-done
-		for second, n := range own.perSecond {
-			m.perSecond[second] += n
-		}
-		for us, n := range own.latency {
-			m.latency[us] += n
-		}
+		m.latency = append(m.latency, <-done...)
 	}
 	return m
 }

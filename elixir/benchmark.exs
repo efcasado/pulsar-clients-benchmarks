@@ -1,19 +1,12 @@
 defmodule Measurement do
   @moduledoc false
-  defstruct [:started, :cpu, per_second: %{}, latency: %{}]
+  defstruct [:started, :cpu, per_second: %{}, latency: []]
 
   def start, do: %__MODULE__{cpu: cpu_us(), started: now()}
 
   def count(m, messages) do
     second = div(now() - m.started, 1_000_000)
     %{m | per_second: Map.update(m.per_second, second, messages, &(&1 + messages))}
-  end
-
-  def latency(m, us), do: %{m | latency: Map.update(m.latency, us, 1, &(&1 + 1))}
-
-  def merge(a, b) do
-    add = fn _key, x, y -> x + y end
-    %{a | per_second: Map.merge(a.per_second, b.per_second, add), latency: Map.merge(a.latency, b.latency, add)}
   end
 
   def finish(m) do
@@ -98,20 +91,29 @@ defmodule Benchmark do
   # Each of the concurrent senders waits for its message to be acknowledged before sending the next.
   defp send_all(messages, c) do
     payload = :binary.copy(<<0>>, c["size"])
+    latency_every = c["latency_every"]
     measurement = Measurement.start()
 
-    1..c["concurrency"]
-    |> Enum.map(fn _ ->
-      Task.async(fn ->
-        Enum.reduce(1..div(messages, c["concurrency"]), measurement, fn _, m ->
-          before = Measurement.now()
-          {:ok, _id} = Pulsar.Producer.send(:producer, payload)
-          m |> Measurement.latency(Measurement.now() - before) |> Measurement.count(1)
+    latency =
+      1..c["concurrency"]
+      |> Enum.map(fn sender ->
+        Task.async(fn ->
+          Enum.reduce(1..div(messages, c["concurrency"]), [], fn i, latency ->
+            if rem(sender + i, latency_every) == 0 do
+              before = Measurement.now()
+              {:ok, _id} = Pulsar.Producer.send(:producer, payload)
+              [Measurement.now() - before | latency]
+            else
+              {:ok, _id} = Pulsar.Producer.send(:producer, payload)
+              latency
+            end
+          end)
         end)
       end)
-    end)
-    |> Task.await_many(:infinity)
-    |> Enum.reduce(measurement, &Measurement.merge(&2, &1))
+      |> Task.await_many(:infinity)
+      |> Enum.concat()
+
+    %{measurement | latency: latency}
   end
 end
 

@@ -2,16 +2,23 @@
 """Benchmark the clients and write docs/results.json. See README.md."""
 
 import argparse
-import json
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
+from itertools import pairwise
+import json
+from math import ceil
 from pathlib import Path
 from statistics import mean, median, pstdev
 import subprocess
+import time
+from urllib.error import HTTPError
+from urllib.request import urlopen
 
 ROOT = Path(__file__).parent
 CLIENTS = ["elixir", "go", "java"]
 
-SETTINGS = {"size": 1024, "receiver_queue": 1000, "batch_size": 100, "batch_delay_ms": 5}
+# Timing every send slows some clients down far more than others, so senders time one in latency_every.
+SETTINGS = {"size": 1024, "receiver_queue": 1000, "batch_size": 100, "batch_delay_ms": 5, "latency_every": 100}
 # Messages measured in each run. A fifth as many are handled first, as a warmup.
 CASES = {
     "unbatched": {"batching": False, "compression": "none", "concurrency": 100,
@@ -36,6 +43,49 @@ def run_client(client, config):
     return json.loads(output.splitlines()[-1])
 
 
+def run_consumer(client, config):
+    """Run a consumer, which counts its own messages: Pulsar counts those it delivered, handled or not."""
+    raw = run_client(client, config)
+    return raw | {"per_second": complete_seconds(raw)}
+
+
+def complete_seconds(raw):
+    return [raw["per_second"].get(str(second), 0) for second in range(raw["duration_us"] // 1_000_000)]
+
+
+def run_producer(client, config):
+    """Run a producer while the broker counts its messages, which costs the client nothing."""
+    address = compose("port", "pulsar", "8080", stdout=subprocess.PIPE).stdout.strip()
+    counts = []
+    with ThreadPoolExecutor() as pool:
+        running = pool.submit(run_client, client, config)
+        while not running.done():
+            counts.append((time.monotonic(), messages_in(address, config["topic"])))
+            time.sleep(1)
+    raw = running.result()
+    total = config["warmup"] + config["messages"]
+    received = messages_in(address, config["topic"])
+    if received != total:
+        raise SystemExit(f"{client} sent {total} messages, but Pulsar received {received}")
+    return raw | {"per_second": rates(counts, config["warmup"], total)}
+
+
+def messages_in(address, topic):
+    try:
+        with urlopen(f"http://{address}/admin/v2/persistent/public/default/{topic}/stats") as response:
+            return json.load(response)["msgInCounter"]
+    except HTTPError as error:
+        if error.code == 404:  # The client has not created the topic yet.
+            return 0
+        raise
+
+
+def rates(counts, warmup, total):
+    """Messages per second between the counts taken after the warmup and before the last message."""
+    measured = [(at, count) for at, count in counts if warmup < count < total]
+    return [round((after - before) / (end - start)) for (start, before), (end, after) in pairwise(measured)]
+
+
 def check_disk():
     """At its disk limit, in docker-compose.yml, Pulsar hangs consumers instead of failing them."""
     output = compose("exec", "-T", "pulsar", "df", "-Pk", "/pulsar", stdout=subprocess.PIPE).stdout
@@ -45,18 +95,13 @@ def check_disk():
         raise SystemExit(f"Docker needs {(DISK_NEEDED - spare) / 1e9:.1f} GB more free disk")
 
 
-def percentile(histogram, percent):
-    """The smallest value that at least this share of the histogram's samples do not exceed."""
-    remaining = sum(histogram.values()) * percent / 100
-    for value, count in sorted((int(value), count) for value, count in histogram.items()):
-        remaining -= count
-        if remaining <= 0:
-            return value
+def percentile(samples, percent):
+    """The smallest sample that at least this share of the samples do not exceed."""
+    return sorted(samples)[ceil(len(samples) * percent / 100) - 1]
 
 
 def summarize(raw, messages):
-    # The last second is incomplete.
-    per_second = [raw["per_second"].get(str(second), 0) for second in range(raw["duration_us"] // 1_000_000)]
+    per_second = raw["per_second"]
     cpu_used = raw["cpu_us"] / raw["duration_us"]
     summary = {
         "version": raw["version"],
@@ -96,7 +141,8 @@ def run_case(operation, case, clients):
             run_client("go", config | {"operation": "producer", "concurrency": 1000})
         for client in clients:
             own = {"subscription": client} if operation == "consumer" else {"topic": client}
-            result = summarize(run_client(client, config | own), messages)
+            measure = run_producer if operation == "producer" else run_consumer
+            result = summarize(measure(client, config | own), messages)
             print(f"{operation} {case} {client}: {result}", flush=True)
             yield {"operation": operation, "case": case, "client": client} | result
     finally:
