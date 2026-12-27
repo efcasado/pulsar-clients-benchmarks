@@ -34,5 +34,24 @@ class PerSecondTest(unittest.TestCase):
         self.assertEqual(run.rates(counts, 100, 1100), [300, 200])
 
 
+class RunsToKeepTest(unittest.TestCase):
+    SETUP = {"pulsar": "5.0.2"}
+    RESULTS = SETUP | {"runs": [{"operation": "consumer", "case": "batched", "client": client}
+                                for client in ("elixir", "go")]}
+
+    def keep(self, clients, setup=SETUP):
+        return [run["client"] for run in run.runs_to_keep(self.RESULTS, setup, ["consumer"], ["batched"], clients)]
+
+    def test_replaces_only_what_is_measured_again(self):
+        self.assertEqual(self.keep(["elixir"]), ["go"])
+
+    def test_does_not_mix_results_of_different_setups(self):
+        with self.assertRaisesRegex(SystemExit, "different pulsar"):
+            self.keep(["elixir"], {"pulsar": "5.1.0"})
+
+    def test_everything_can_be_measured_in_a_new_setup(self):
+        self.assertEqual(self.keep(["elixir", "go"], {"pulsar": "5.1.0"}), [])
+
+
 if __name__ == "__main__":
     unittest.main()
