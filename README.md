@@ -34,8 +34,9 @@ GitHub Pages can publish the same page from the `docs` folder of `main`.
 ## How it works
 
 `run.py` starts a new standalone Pulsar for each repetition of a case, runs the clients one at a
-time, and removes it. It publishes no ports on the host. Each client is a small program in a container, which takes
-its settings as JSON and prints its measurements as JSON.
+time, and removes it. Pulsar's admin API is published on a free port of localhost, to read its
+stats. Each client is a small program in a container, which takes its settings as JSON and prints its
+measurements as JSON.
 
 `docker-compose.yml` sets the versions and resources. Pulsar has 4 CPUs and 6 GiB. A client has one
 CPU of its own and 2 GiB.
@@ -45,6 +46,10 @@ CPU of its own and 2 GiB.
 - **Producer:** concurrent senders publish through one producer, to a topic of the client's own.
   Each waits for its message to be acknowledged before it sends the next. There are 100 senders, or
   1,000 with batching, so that several batches of 100 messages can be in flight.
+
+A client's own measurements take some of the CPU time being measured, and more in some languages than
+in others, so a producer does little of it. Pulsar counts its messages, which `run.py` reads every
+second, and each sender times one message in 100.
 
 Each run first handles a fifth as many messages, unmeasured, as a warmup. The cases, message counts
 and client settings are at the top of `run.py`. To add a client, add its program, its service in
@@ -59,7 +64,7 @@ and client settings are at the top of `run.py`. To add a client, add its program
 | CPU s per 1M | CPU time the client's container used per million messages |
 | CPU used | Share of the client's one CPU that was busy |
 | Peak MiB | Most memory the container used, including startup, warmup and file cache |
-| p50, p99 ms | Time from sending a message to its acknowledgement, for producers |
+| p50, p99 ms | Time from sending a message to its acknowledgement, for one in 100 of a producer's messages |
 | Limited by | `broker` if the client's CPU was idle for more than 10% of the run, otherwise `client` |
 
 **Compare throughput only between runs limited by the client.** A client limited by the broker was

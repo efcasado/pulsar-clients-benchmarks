@@ -14,18 +14,18 @@ import org.apache.pulsar.client.api.*;
 public final class Benchmark {
   record Config(String operation, String topic, String subscription, int messages, int warmup, int size,
                 int concurrency, int receiver_queue, boolean batching, int batch_size, int batch_delay_ms,
-                String compression) {}
+                String compression, int latency_every) {}
 
   record Result(String version, long duration_us, long cpu_us, long memory_peak,
-                Map<Long, Integer> per_second, Map<Long, Integer> latency_us) {}
+                Map<Long, Integer> per_second, List<Long> latency_us) {}
 
   static final class Measurement {
     final long cpu = cpuUs();
     final long started = System.nanoTime();
     final Map<Long, Integer> perSecond = new HashMap<>();
-    final Map<Long, Integer> latency = new HashMap<>();
+    final List<Long> latency = new ArrayList<>();
 
-    void count(Map<Long, Integer> perSecond, int messages) {
+    void count(int messages) {
       perSecond.merge((System.nanoTime() - started) / 1_000_000_000, messages, Integer::sum);
     }
 
@@ -65,7 +65,7 @@ public final class Benchmark {
       Measurement m = new Measurement();
       for (int i = 1; i <= c.messages; i++) {
         receive(consumer, c);
-        if (i % 100 == 0) m.count(m.perSecond, 100);
+        if (i % 100 == 0) m.count(100);
       }
       return m.finish();
     }
@@ -93,24 +93,23 @@ public final class Benchmark {
     Measurement m = new Measurement();
     try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
       List<Future<?>> senders = new ArrayList<>();
-      for (int sender = 0; sender < c.concurrency; sender++) {
+      for (int s = 0; s < c.concurrency; s++) {
+        int sender = s;
         senders.add(executor.submit(() -> {
-          Map<Long, Integer> perSecond = new HashMap<>();
-          Map<Long, Integer> latency = new HashMap<>();
+          List<Long> latency = new ArrayList<>();
           for (int i = 0; i < messages / c.concurrency; i++) {
-            long before = System.nanoTime();
+            boolean sampled = (sender + i) % c.latency_every == 0;
+            long before = sampled ? System.nanoTime() : 0;
             producer.sendAsync(payload).get();
-            latency.merge((System.nanoTime() - before) / 1_000, 1, Integer::sum);
-            m.count(perSecond, 1);
+            if (sampled) latency.add((System.nanoTime() - before) / 1_000);
           }
           synchronized (m) {
-            perSecond.forEach((second, n) -> m.perSecond.merge(second, n, Integer::sum));
-            latency.forEach((us, n) -> m.latency.merge(us, n, Integer::sum));
+            m.latency.addAll(latency);
           }
           return null;
         }));
       }
-      for (Future<?> sender : senders) sender.get();
+      for (Future<?> sent : senders) sent.get();
     }
     return m;
   }

@@ -14,6 +14,8 @@ services:
     cpuset: "1-4"
     mem_limit: 6g
     memswap_limit: 6g
+    # For run.py to read topic stats, on any free port.
+    ports: ["127.0.0.1::8080"]
     environment:
       PULSAR_MEM: -Xms2g -Xmx2g -XX:MaxDirectMemorySize=3g
       # Every drain reads the topic from the start through a subscription of its own.
@@ -38,7 +40,7 @@ services:
     build:
       context: elixir
       additional_contexts:
-        pulsar_elixir: ${PULSAR_ELIXIR:-https://github.com/efcasado/pulsar-elixir.git#07cdffa640c7a62cb119f0ed13507fb77e17dbdd}
+        pulsar_elixir: ${PULSAR_ELIXIR:-https://github.com/efcasado/pulsar-elixir.git#87f3a98c58e2fe03c37b9355ddcb0f159ab11306}
 
   go:
     <<: *client
