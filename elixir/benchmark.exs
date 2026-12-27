@@ -80,8 +80,9 @@ defmodule Benchmark do
   end
 
   def run(%{"operation" => "producer"} = c) do
-    {:ok, producer} =
+    {:ok, _producer} =
       Pulsar.Producer.start(c["topic"],
+        name: :producer,
         batch_enabled: c["batching"],
         batch_size: c["batch_size"],
         flush_interval: c["batch_delay_ms"],
@@ -89,13 +90,13 @@ defmodule Benchmark do
         max_pending_messages: c["concurrency"]
       )
 
-    :ok = Pulsar.Producer.await_ready(producer, timeout: 60_000)
-    send_all(producer, c["warmup"], c)
-    producer |> send_all(c["messages"], c) |> Measurement.finish()
+    :ok = Pulsar.Producer.await_ready(:producer, timeout: 60_000)
+    send_all(c["warmup"], c)
+    c["messages"] |> send_all(c) |> Measurement.finish()
   end
 
   # Each of the concurrent senders waits for its message to be acknowledged before sending the next.
-  defp send_all(producer, messages, c) do
+  defp send_all(messages, c) do
     payload = :binary.copy(<<0>>, c["size"])
     measurement = Measurement.start()
 
@@ -104,7 +105,7 @@ defmodule Benchmark do
       Task.async(fn ->
         Enum.reduce(1..div(messages, c["concurrency"]), measurement, fn _, m ->
           before = Measurement.now()
-          {:ok, _id} = Pulsar.Producer.send(producer, payload)
+          {:ok, _id} = Pulsar.Producer.send(:producer, payload)
           m |> Measurement.latency(Measurement.now() - before) |> Measurement.count(1)
         end)
       end)
