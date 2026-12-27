@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="Throughput, CPU cost, memory and latency of Apache Pulsar clients for Elixir, Go and Java, measured side by side.">
+<meta name="description" content="Throughput, CPU cost, memory and latency of Apache Pulsar clients for Elixir, Erlang, Go and Java, measured side by side.">
 <title>Apache Pulsar clients, measured</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 3h12v2.5H2zM2 7h8v2.5H2zM2 11h5v2.5H2z' fill='%232f6f8f'/%3E%3C/svg%3E">
 <style>
@@ -41,6 +41,8 @@
   .version { margin-left: 6px; color: var(--muted); font-size: 13px; font-weight: 400 }
   .bar { height: 10px; border-radius: 0 3px 3px 0; background: var(--accent) }
   .waiting .bar { background: repeating-linear-gradient(135deg, var(--accent) 0 2px, transparent 2px 5px); box-shadow: inset 0 0 0 1px var(--accent) }
+  .missing { color: var(--muted) }
+  .missing[colspan] { text-align: left }
   .setups tbody > tr > * { vertical-align: baseline }
   .setups thead th { white-space: normal; vertical-align: bottom; line-height: 1.3 }
   dl { margin: 0 }
@@ -57,6 +59,7 @@
     th, td { padding-left: 12px }
     .version { display: none }
     .setups th + th, .setups td { padding-left: 7px }
+    .setups th, .setups .missing { white-space: normal }
     .rate { width: auto }
     .rate div { grid-template-columns: 1fr; gap: 6px }
     .bar { height: 5px }
@@ -65,7 +68,7 @@
 
 <header>
   <h1>Apache Pulsar clients, measured</h1>
-  <p class="lead">How many messages can one CPU send to Pulsar, or read from it? It depends on the client. These are the results for Elixir, Go and Java.</p>
+  <p class="lead">How many messages can one CPU send to Pulsar, or read from it? It depends on the client. These are the results for the Go and Java clients, and three for Elixir and Erlang.</p>
   <p>Each client runs the same small program against a new Pulsar 5.0.2, with one CPU and <span class="unit">2 GiB</span> of memory of its own. Pulsar has four other CPUs. Messages are JSON events of <span class="unit">1 KiB</span>. Queue sizes and batching are set the same for every client, and everything else is left at its default. Each figure is the median of three runs after a warmup, on an Apple M1 Pro with Docker Desktop.</p>
   <p id="about" class="note"></p>
 </header>
@@ -122,7 +125,7 @@
   <h2>Reading the tables</h2>
   <dl>
     <dt>Messages/s</dt>
-    <dd>Messages handled per second. A client with a striped bar left more than 10% of its CPU idle while it waited for Pulsar, so this is not the most it can do.</dd>
+    <dd>Messages handled per second. A client with a striped bar left more than 10% of its CPU idle while it waited, usually for Pulsar, so its CPU was not the limit.</dd>
     <dt>CPU per million</dt>
     <dd>CPU time spent on a million messages. It can be compared even between clients that were waiting.</dd>
     <dt>Memory</dt>
@@ -132,9 +135,20 @@
     <dt>Scaling out</dt>
     <dd>Messages per second, and how that compares with the same client’s first column. A client only gains when what it adds was the limit, so ×1.0 can also mean that Pulsar was.</dd>
   </dl>
+  <h2>The clients</h2>
+  <p><a href="https://github.com/apache/pulsar-client-go">Go</a> and <a href="https://github.com/apache/pulsar/tree/master/pulsar-client">Java</a> are the official clients. The other three are community projects: <a href="https://github.com/efcasado/pulsar-elixir">pulsar-elixir</a>, and two that differ in ways that matter here.</p>
+  <dl>
+    <dt><a href="https://hex.pm/packages/pulsar_ex">pulsar_ex</a></dt>
+    <dd>It does not support zstd, and cannot wait less than <span class="unit">10 ms</span> to fill a batch. Its consumer takes messages from its queue at intervals, set here to the shortest it allows, so it is often waiting for the next one.</dd>
+    <dt><a href="https://github.com/emqx/pulsar-client-erl">pulsar-client-erl</a></dt>
+    <dd>It does not support zstd either. It sends whatever messages are waiting, up to a full batch, and acknowledges a batch at once. Every producer and consumer opens its own connection for each partition, so two cannot share one.</dd>
+  </dl>
+  <p>Two more are left out. <a href="https://hex.pm/packages/stargate">stargate</a> uses Pulsar’s WebSocket API instead of its binary protocol, and had its last release in 2022. <a href="https://hex.pm/packages/pulserl">pulserl</a> had its last in 2020.</p>
+
+  <h2>Limits</h2>
   <p>This is one machine and three runs, so trust the large differences and not the small ones. Pulsar runs without its journal, which makes acknowledgements faster than in a durable setup.</p>
   <p>These benchmarks are maintained by the author of pulsar-elixir. The programs for
-    <a href="https://github.com/efcasado/pulsar-clients-benchmarks/blob/main/elixir/benchmark.exs">Elixir</a>,
+    <a href="https://github.com/efcasado/pulsar-clients-benchmarks/tree/main/elixir">Elixir and Erlang</a>,
     <a href="https://github.com/efcasado/pulsar-clients-benchmarks/blob/main/go/main.go">Go</a> and
     <a href="https://github.com/efcasado/pulsar-clients-benchmarks/blob/main/java/Benchmark.java">Java</a>
     are short. If one of them does not do its client justice, please <a href="https://github.com/efcasado/pulsar-clients-benchmarks/issues">open an issue</a>.</p>
@@ -142,7 +156,7 @@
 </footer>
 
 <script type="module">
-  const names = { elixir: "pulsar-elixir", go: "Go", java: "Java" };
+  const names = { elixir: "pulsar-elixir", pulsar_ex: "pulsar_ex", erlang: "pulsar-client-erl", go: "Go", java: "Java" };
   const number = (value, digits = 0) => value.toLocaleString("en", { minimumFractionDigits: digits, maximumFractionDigits: digits });
   const columns = [
     ["CPU per million", "cpu_seconds_per_million", value => `${number(value, 1)} s`],
@@ -161,7 +175,7 @@
     return node;
   };
 
-  function table(runs) {
+  function table(runs, unsupported) {
     const clients = [...Map.groupBy(runs, run => run.client).values()]
       .map(own => ({ own, rate: median(own, "messages_per_second") }))
       .sort((a, b) => b.rate - a.rate);
@@ -181,9 +195,12 @@
         element("td", { className: "rate" }, element("div", {}, number(rate), bar)),
         ...shown.map(([, field, format]) => element("td", {}, format(median(own, field)))));
     });
+    const missing = unsupported.map(client => element("tr", {},
+      element("th", { scope: "row" }, names[client] ?? client),
+      element("td", { className: "missing", colSpan: shown.length + 1 }, "Not supported")));
     const wrapper = element("div", { className: "table" },
-      element("table", {}, element("thead", {}, head), element("tbody", {}, ...rows)));
-    const note = "Striped: this client was waiting for Pulsar, and might go faster with a faster one.";
+      element("table", {}, element("thead", {}, head), element("tbody", {}, ...rows, ...missing)));
+    const note = "Striped: this client was waiting, and not using all of its CPU.";
     return clients.some(({ own }) => waiting(own)) ? [wrapper, element("p", { className: "note" }, note)] : [wrapper];
   }
 
@@ -194,16 +211,18 @@
     "scaling-partitions": "One, on two partitions",
   };
 
-  function scaling(runs) {
+  function scaling(runs, without) {
     const heading = title => element("th", { scope: "col" }, title);
     const rows = [...Map.groupBy(runs, run => run.client).values()].map(own => {
       const rates = Object.keys(setups).map(name =>
-        median(own.filter(run => run.case === name), "messages_per_second"));
+        median(own.filter(run => run.case === name), "messages_per_second") || 0);
       const { client, version } = own[0];
       return { best: Math.max(...rates), row: element("tr", {},
         element("th", { scope: "row" }, names[client] ?? client, element("span", { className: "version" }, version)),
-        ...rates.map((rate, i) => element("td", {}, number(rate),
-          element("span", { className: "change" }, i ? `×${number(rate / rates[0], 1)}` : "\u00a0")))) };
+        ...rates.map((rate, i) => rate
+          ? element("td", {}, number(rate),
+            element("span", { className: "change" }, i ? `×${number(rate / rates[0], 1)}` : "\u00a0"))
+          : element("td", { className: "missing" }, without(Object.keys(setups)[i]).includes(client) ? "Not supported" : "Not measured"))) };
     }).sort((a, b) => b.best - a.best).map(({ row }) => row);
     const head = element("tr", {}, heading("Client"), ...Object.values(setups).map(heading));
     return [element("div", { className: "table setups" },
@@ -212,12 +231,13 @@
 
   const about = document.querySelector("#about");
   try {
-    const { date, runs } = await (await fetch("results.json")).json();
+    const { date, runs, unsupported } = await (await fetch("results.json")).json();
     about.textContent = `Last measured on ${new Date(date).toLocaleDateString("en", { dateStyle: "long", timeZone: "UTC" })}.`;
+    const without = name => [...new Set(runs.map(run => run.client))].filter(client => unsupported[client]?.includes(name));
     for (const section of document.querySelectorAll("section")) {
       const { operation, case: name } = section.dataset;
       const own = runs.filter(run => run.operation === operation && (name ? run.case === name : run.case in setups));
-      section.append(...own.length ? (name ? table : scaling)(own) : [element("p", { className: "note" }, "Not measured in this run.")]);
+      section.append(...own.length ? (name ? table(own, without(name)) : scaling(own, without)) : [element("p", { className: "note" }, "Not measured in this run.")]);
     }
   } catch (error) {
     about.textContent = "The results could not be loaded.";

@@ -95,7 +95,7 @@ func consume(clients []pulsar.Client, c config) result {
 	for i := range consumers {
 		consumers[i] = must(clients[i%len(clients)].Subscribe(pulsar.ConsumerOptions{
 			Topic: c.Topic, SubscriptionName: c.Subscription, Type: pulsar.Shared,
-			SubscriptionInitialPosition: pulsar.SubscriptionPositionEarliest, ReceiverQueueSize: c.ReceiverQueue,
+			ReceiverQueueSize: c.ReceiverQueue,
 		}))
 	}
 	var handled atomic.Int64

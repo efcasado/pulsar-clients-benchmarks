@@ -18,7 +18,9 @@ from urllib.request import Request, urlopen
 from uuid import UUID
 
 ROOT = Path(__file__).parent
-CLIENTS = ["elixir", "go", "java"]
+CLIENTS = ["elixir", "pulsar_ex", "erlang", "go", "java"]
+# Neither has zstd, and the Erlang client opens a connection for every producer and consumer.
+UNSUPPORTED = {"pulsar_ex": ["batched-zstd"], "erlang": ["batched-zstd", "scaling-workers"]}
 
 # Timing every send slows some clients down far more than others, so senders time one in latency_every.
 SETTINGS = {"size": 1024, "receiver_queue": 1000, "batch_size": 100, "batch_delay_ms": 5, "latency_every": 100}
@@ -46,7 +48,7 @@ CASES = {
 }
 
 # Bytes that the largest case writes, with some room.
-DISK_NEEDED = 8_000_000_000
+DISK_NEEDED = 13_000_000_000
 
 
 def compose(*args, **options):
@@ -121,10 +123,19 @@ def admin(address, path, **request):
     return urlopen(Request(f"http://{address}/admin/v2/persistent/public/default/{path}", **request))
 
 
+def create(path, body):
+    admin(admin_address(), path, method="PUT", data=json.dumps(body).encode(),
+          headers={"Content-Type": "application/json"}).close()
+
+
 def create_topic(config):
     if config["partitions"]:
-        admin(admin_address(), f"{config['topic']}/partitions", method="PUT", data=str(config["partitions"]).encode(),
-              headers={"Content-Type": "application/json"}).close()
+        create(f"{config['topic']}/partitions", config["partitions"])
+
+
+def create_subscription(config):
+    """At the start of the topic, where the Erlang client cannot start by itself."""
+    create(f"{config['topic']}/subscription/{config['subscription']}", {"ledgerId": -1, "entryId": -1})
 
 
 def rates(counts, warmup, total):
@@ -161,7 +172,7 @@ def summarize(raw, messages, cpus=1):
     }
     # With more CPUs, a client can be at the limit of one thread while the other CPUs are idle.
     if cpus == 1:
-        summary["limited_by"] = "client" if cpu_used >= 0.9 else "broker"
+        summary["limited_by"] = "cpu" if cpu_used >= 0.9 else "waiting"
     if raw["latency_us"]:
         summary |= {f"p{p}_ms": percentile(raw["latency_us"], p) / 1000 for p in (50, 99)}
     return summary
@@ -190,9 +201,13 @@ def run_case(operation, case, clients):
             create_topic(config)
             run_client("go", config | {"operation": "producer", "concurrency": 1000, "workers": 1, "connections": 1})
         for client in clients:
+            if case in UNSUPPORTED.get(client, []):
+                continue
             own = config | ({"subscription": client} if operation == "consumer" else {"topic": client})
             if operation == "producer":
                 create_topic(own)
+            else:
+                create_subscription(own)
             result = summarize(run_client(client, own), messages, settings["cpus"])
             print(f"{operation} {case} {client}: {result}", flush=True)
             yield {"operation": operation, "case": case, "client": client} | result
@@ -240,6 +255,7 @@ def main():
         "elixir_source": source,
         "settings": SETTINGS,
         "cases": CASES,
+        "unsupported": UNSUPPORTED,
         "runs": runs,
     }, indent=1) + "\n")
     report(runs)

@@ -16,9 +16,9 @@ class SummarizeTest(unittest.TestCase):
         self.assertEqual(summary["cpu_seconds_per_million"], 2000)
         self.assertEqual(summary["cpu_used"], 0.8)
 
-    def test_a_client_with_idle_cpu_is_limited_by_the_broker(self):
-        self.assertEqual(run.summarize(self.RAW, 1000)["limited_by"], "broker")
-        self.assertEqual(run.summarize(self.RAW | {"cpu_us": 2_400_000}, 1000)["limited_by"], "client")
+    def test_a_client_with_idle_cpu_was_waiting(self):
+        self.assertEqual(run.summarize(self.RAW, 1000)["limited_by"], "waiting")
+        self.assertEqual(run.summarize(self.RAW | {"cpu_us": 2_400_000}, 1000)["limited_by"], "cpu")
 
     def test_a_client_with_several_cpus_can_be_limited_by_one_thread(self):
         self.assertNotIn("limited_by", run.summarize(self.RAW, 1000, cpus=4))

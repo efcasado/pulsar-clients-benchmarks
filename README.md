@@ -2,12 +2,14 @@
 
 Compares the throughput, CPU cost and memory use of Apache Pulsar clients:
 [pulsar-elixir](https://github.com/efcasado/pulsar-elixir),
+[pulsar_ex](https://hex.pm/packages/pulsar_ex),
+[pulsar-client-erl](https://github.com/emqx/pulsar-client-erl) (`erlang` below),
 [Go](https://github.com/apache/pulsar-client-go) and
 [Java](https://github.com/apache/pulsar/tree/master/pulsar-client).
 
 ## Run
 
-You need Docker with at least 8 CPUs, 8 GiB of memory and 8 GB of free disk below 95% use, and Python or [mise](https://mise.jdx.dev).
+You need Docker with at least 8 CPUs, 8 GiB of memory and 13 GB of free disk below 95% use, and Python or [mise](https://mise.jdx.dev).
 
 ```sh
 python3 run.py                                        # everything, into docs/results.json
@@ -54,7 +56,7 @@ and one CPU of its own, or four in the scaling cases.
 - **Scaling:** both of the above with four CPUs for the client and 2,000 senders, in batches. The
   cases are one worker (a producer or a consumer), two that share a connection, two with a connection
   each, and one on a topic with two partitions. A client opens one connection, so two connections
-  take two clients.
+  take two clients. The exception is `erlang`, where every producer and consumer opens its own.
 
 A client's own measurements take some of the CPU time being measured, and more in some languages than
 in others, so a producer does little of it. Pulsar counts its messages, which `run.py` reads every
@@ -65,13 +67,14 @@ Messages are JSON events of 1 KiB, which `run.py` generates and hands to the pro
 100, zstd makes them about 4.6 times smaller with each client.
 
 Each run first handles a fifth as many messages, unmeasured, as a warmup. The cases, message counts
-and client settings are at the top of `run.py`. To add a client, add its program, its service in
-`docker-compose.yml`, and its name in `run.py`.
+and client settings are at the top of `run.py`, with the cases that a client does not support. To add a
+client, add its program, its service in `docker-compose.yml`, and its name in `run.py`. The Elixir
+and Erlang clients share `elixir/benchmark.exs`, and each has a directory with its own part.
 
 ## Reading the results
 
-`run.py` records these for each run. The page leaves out jitter and marks a client that was limited
-by the broker with a striped bar.
+`run.py` records these for each run. The page leaves out jitter and marks a client that was waiting
+with a striped bar.
 
 | Column | Meaning |
 |---|---|
@@ -81,16 +84,19 @@ by the broker with a striped bar.
 | CPU used | Average number of CPUs that the client kept busy, as a percentage of one |
 | Peak MiB | Most memory the container used, including startup, warmup and file cache |
 | p50, p99 ms | Time from sending a message to its acknowledgement, for one in 100 of a producer's messages |
-| Limited by | `broker` if the client's CPU was idle for more than 10% of the run, otherwise `client`. Not given for the scaling cases, where one thread can be the limit while other CPUs are idle |
+| Limited by | `waiting` if the client's CPU was idle for more than 10% of the run, otherwise `cpu`. Not given for the scaling cases, where one thread can be the limit while other CPUs are idle |
 
-**Compare throughput only between runs limited by the client.** A client limited by the broker was
-waiting for messages or acknowledgements, so it might go faster with a faster broker. Its CPU cost
-is still comparable.
+**Compare throughput only between runs limited by the CPU.** A client that was waiting, usually for
+messages or acknowledgements, might go faster with a faster broker. Its CPU cost is still comparable.
 
 Keep in mind that:
 
 - Clients share the receiver queue, batching and concurrency settings. Everything else is each
   client's default, including how it groups acknowledgements.
+- `pulsar_ex` cannot wait less than 10 ms to fill a batch, and the others wait 5 ms. Its consumer
+  takes messages from its queue at intervals, which limits its throughput. They are set to 10 ms, the
+  shortest it allows, because it is less than half as fast with the default of 50 ms.
+- `erlang` has no such delay: it sends the messages that are waiting, up to a full batch.
 - With one CPU, the JVM chooses its serial garbage collector.
 - Pulsar does not write messages to its journal, so producers see lower latency than they would
   with a durable setup.
