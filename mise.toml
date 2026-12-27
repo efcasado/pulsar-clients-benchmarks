@@ -2,8 +2,13 @@
 python = "3.14"
 
 [tasks.benchmark]
-description = "Run the benchmarks and replace docs/results.json"
+description = "Run the benchmarks and update docs/results.json"
 run = "python run.py"
 
 [tasks.test]
+description = "Test run.py"
 run = "python -m unittest"
+
+[tasks.page]
+description = "Serve the page at http://localhost:8000"
+run = "python -m http.server --bind 127.0.0.1 --directory docs"
