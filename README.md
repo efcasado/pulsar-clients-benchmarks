@@ -1,6 +1,6 @@
 # Pulsar clients benchmarks
 
-[![See the results](https://img.shields.io/badge/See%20the%20results-2f6f8f)](https://efcasado.github.io/pulsar-clients-benchmarks/)
+[![Benchmarks | results](https://img.shields.io/badge/Benchmarks-results-2f6f8f)](https://efcasado.github.io/pulsar-clients-benchmarks/)
 
 Measures the throughput, CPU cost, memory use and latency of [Apache Pulsar](https://pulsar.apache.org/)
 clients, side by side and with the same settings.
