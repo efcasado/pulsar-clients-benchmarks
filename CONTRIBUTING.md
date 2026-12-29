@@ -5,19 +5,23 @@ pull request.
 
 ## Development setup
 
-You need Docker and Python 3. [mise](https://mise.jdx.dev/) is optional, and installs the Python
-version in [mise.toml](mise.toml).
+You need [mise](https://mise.jdx.dev/) and a running [Docker Engine](https://docs.docker.com/engine/install/)
+with Compose. `mise install` installs the Python version in [mise.toml](mise.toml).
 
-| Command | With mise | Description |
-| --- | --- | --- |
-| `python3 -m unittest` | `mise run test` | Tests `run.py` |
-| `python3 run.py` | `mise run benchmark` | Runs the benchmarks |
-| `python3 -m http.server -d docs` | `mise run page` | Serves the page at http://localhost:8000 |
+| Command | Description |
+| --- | --- |
+| `mise run test` | Tests `run.py` |
+| `mise run benchmark` | Runs the benchmarks |
+| `mise run clean` | Removes the project's Docker containers, volumes and data |
+| `mise run page` | Serves the page at http://localhost:8000 |
+
+The benchmark task starts and stops the project's Docker environment and removes its volumes and data,
+including after a failure.
 
 To try a change, run one scenario once and keep the published results as they are:
 
 ```sh
-python3 run.py consumer --clients go --cases batched --repetitions 1 --output /tmp/results.json
+mise run benchmark -- consumer --clients go --cases batched --repetitions 1 --output /tmp/results.json
 ```
 
 ## How it works
@@ -41,8 +45,8 @@ Its version is the commit in [docker-compose.yml](docker-compose.yml). `PULSAR_E
 checkout or a Git reference. Compare a branch with the version it starts from:
 
 ```sh
-PULSAR_ELIXIR=../pulsar-elixir python3 run.py --clients elixir --output /tmp/branch.json
-PULSAR_ELIXIR=https://github.com/efcasado/pulsar-elixir.git#main python3 run.py --clients elixir --output /tmp/main.json
+PULSAR_ELIXIR=../pulsar-elixir mise run benchmark -- --clients elixir --output /tmp/branch.json
+PULSAR_ELIXIR=https://github.com/efcasado/pulsar-elixir.git#main mise run benchmark -- --clients elixir --output /tmp/main.json
 ```
 
 Results drift with the state of the machine, so measure both on the same day, and alternate between them
@@ -51,7 +55,7 @@ before you trust a difference of a few percent.
 To publish a new version, change the commit in `docker-compose.yml` and measure only pulsar-elixir:
 
 ```sh
-python3 run.py --clients elixir
+mise run benchmark -- --clients elixir
 ```
 
 ## Updating the results

@@ -15,19 +15,25 @@ clients, side by side and with the same settings.
 
 ## Usage
 
-You need Python 3 and Docker, with at least 8 CPUs, 8 GiB of memory and about 16 GB of free disk.
-Measuring one client takes about half of that disk space.
+You need [mise](https://mise.jdx.dev/) and a running [Docker Engine](https://docs.docker.com/engine/install/)
+with Compose. The machine needs at least 8 CPUs, 8 GiB of memory and about 16 GB of free disk.
+Measuring one client takes about half of that disk space. `mise install` installs the Python version in
+[mise.toml](mise.toml).
+
+The benchmark task starts and stops the project's Docker environment and removes its volumes and data.
+Run `mise run clean` to do only the cleanup.
 
 ```sh
-python3 run.py
+mise install
+mise run benchmark
 ```
 
 This measures every client in every scenario, which takes over an hour, and updates `docs/results.json`.
 To measure part of it, name the clients, the scenarios or the operation. The other results stay as they are:
 
 ```sh
-python3 run.py --clients elixir
-python3 run.py consumer --clients elixir java --cases batched
+mise run benchmark -- --clients elixir
+mise run benchmark -- consumer --clients elixir java --cases batched
 ```
 
 | Option | Default | Description |
