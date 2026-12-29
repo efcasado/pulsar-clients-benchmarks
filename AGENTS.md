@@ -5,11 +5,17 @@ explains how the measurements work and when to repeat them.
 
 ## Commands
 
+Run `mise install` once after checkout.
+
 ```sh
-python3 -m unittest                  # test run.py, before every commit
-python3 run.py --clients elixir      # measure one client and update its published results
-python3 run.py --help
+mise run test                          # test run.py, before every commit
+mise run benchmark -- --clients elixir # measure one client and update its published results
+mise run benchmark -- --help
+mise run clean                         # remove the project's Docker containers, volumes and data
 ```
+
+The benchmark task starts and stops the project's Docker environment and removes its volumes and data,
+including after a failure.
 
 A full run takes over an hour. Run it in the background, one run at a time, and leave the machine
 alone until it ends. When only one client changed, measure only that client.

@@ -3,7 +3,12 @@ python = "3.14"
 
 [tasks.benchmark]
 description = "Run the benchmarks and update docs/results.json"
+depends_post = ["clean"]
 run = "python run.py"
+
+[tasks.clean]
+description = "Stop the project's Docker environment and remove its volumes and data"
+run = "docker compose down --volumes"
 
 [tasks.test]
 description = "Test run.py"
