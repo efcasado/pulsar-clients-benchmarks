@@ -13,23 +13,23 @@ clients, side by side and with the same settings.
 | [pulsar-client-go](https://github.com/apache/pulsar-client-go) | Go |
 | [pulsar-client](https://github.com/apache/pulsar/tree/master/pulsar-client) | Java |
 
+## Requirements
+
+- [mise](https://mise.jdx.dev/)
+- Running [Docker Engine](https://docs.docker.com/engine/install/) with Compose
+- At least 8 CPUs, 8 GiB RAM and 16 GB free disk; one client uses about half the disk
+
 ## Usage
-
-You need [mise](https://mise.jdx.dev/) and a running [Docker Engine](https://docs.docker.com/engine/install/)
-with Compose. The machine needs at least 8 CPUs, 8 GiB of memory and about 16 GB of free disk.
-Measuring one client takes about half of that disk space. `mise install` installs the Python version in
-[mise.toml](mise.toml).
-
-The benchmark task starts and stops the project's Docker environment and removes its volumes and data.
-Run `mise run clean` to do only the cleanup.
 
 ```sh
 mise install
 mise run benchmark
 ```
 
-This measures every client in every scenario, which takes over an hour, and updates `docs/results.json`.
-To measure part of it, name the clients, the scenarios or the operation. The other results stay as they are:
+Full runs take over an hour and update `docs/results.json`. The benchmark starts and stops the project's
+Docker environment and removes its volumes and data; use `mise run clean` for cleanup alone.
+
+To measure a subset while preserving other results:
 
 ```sh
 mise run benchmark -- --clients elixir
