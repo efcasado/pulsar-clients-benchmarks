@@ -17,31 +17,36 @@
   }
   * { box-sizing: border-box }
   body { margin: 0; background: var(--page); color: var(--ink); font: 18px/1.65 var(--serif); -webkit-text-size-adjust: 100% }
-  header, main, footer { max-width: 768px; margin: 0 auto; padding: 0 24px }
-  header { padding-top: 96px }
-  footer { padding-bottom: 96px }
+  header, main, footer { max-width: 880px; margin: 0 auto; padding: 0 24px }
+  header { padding-top: 72px }
+  footer { padding-bottom: 72px }
   h1 { margin: 0 0 24px; font-size: 42px; line-height: 1.15; letter-spacing: -.015em; text-wrap: balance }
-  h2 { margin: 88px 0 12px; font-size: 28px; line-height: 1.25; letter-spacing: -.01em }
-  h3 { margin: 56px 0 8px; font-size: 23px; line-height: 1.3 }
-  h4 { margin: 40px 0 4px; font-size: 18px; line-height: 1.4 }
-  article + article { margin-top: 104px; border-top: 1px solid var(--line) }
-  p { margin: 0 0 16px; text-wrap: pretty }
+  h2 { margin: 64px 0 12px; font-size: 28px; line-height: 1.25; letter-spacing: -.01em }
+  h3 { margin: 40px 0 8px; font-size: 23px; line-height: 1.3 }
+  h4 { margin: 28px 0 4px; font-size: 18px; line-height: 1.4 }
+  article + article { margin-top: 72px; border-top: 1px solid var(--line) }
+  p { max-width: 40rem; margin: 0 0 16px; text-wrap: pretty }
   a { color: inherit; text-decoration-color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px }
   a:hover { color: var(--accent) }
+  a:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 2px }
   .lead { font-size: 21px; line-height: 1.55 }
   .unit { white-space: nowrap }
   .change { display: block; color: var(--muted); font-size: 13px }
   .note { color: var(--muted); font: 14px/1.55 var(--sans) }
-  .table { margin: 20px 0 12px; overflow-x: auto }
+  .table { margin: 20px 0 12px; overflow-x: auto; scrollbar-width: thin }
   table { width: 100%; border-collapse: collapse; font: 15px/1.4 var(--sans); font-variant-numeric: tabular-nums; white-space: nowrap }
   th, td { padding: 12px 0 12px 20px; border-bottom: 1px solid var(--line); text-align: right; font-weight: 400 }
-  thead th { padding-top: 0; padding-bottom: 8px; color: var(--muted); font-size: 13px }
+  thead :is(th, td) { padding-top: 10px; padding-bottom: 10px; background: color-mix(in srgb, var(--line) 40%, transparent); border-bottom: 1px solid var(--line) }
+  thead th { color: var(--muted); font-size: 13px }
+  thead :is(th, td):first-child { padding-left: 0 }
   th:first-child { padding-left: 0; text-align: left }
+  tbody tr:hover { background: color-mix(in srgb, var(--accent) 6%, transparent) }
   tbody th, tbody .rate { font-weight: 600 }
   .rate { width: 40% }
   .rate div { display: grid; grid-template-columns: 72px 1fr; align-items: center; gap: 18px }
   .version { margin-left: 6px; color: var(--muted); font-size: 13px; font-weight: 400 }
-  .bar { height: 10px; border-radius: 0 3px 3px 0; background: var(--accent) }
+  .bar-track { display: block; width: 100%; height: 10px; overflow: hidden; border-radius: 0 3px 3px 0; background: color-mix(in srgb, var(--line) 65%, transparent) }
+  .bar { display: block; height: 100%; border-radius: inherit; background: var(--accent) }
   .waiting .bar { background: repeating-linear-gradient(135deg, var(--accent) 0 2px, transparent 2px 5px); box-shadow: inset 0 0 0 1px var(--accent) }
   .missing { color: var(--muted) }
   .missing[colspan] { text-align: left }
@@ -49,14 +54,15 @@
   .features tbody th { white-space: nowrap }
   .setups tbody > tr > * { vertical-align: baseline }
   .setups thead th { white-space: normal; vertical-align: bottom; line-height: 1.3 }
-  dl { margin: 0 }
+  dl { max-width: 40rem; margin: 0 }
   dt { font-weight: 600 }
   dd { margin: 0 0 14px }
   @media (max-width: 640px) {
     body { font-size: 17px }
     header { padding-top: 56px }
     h1 { font-size: 33px }
-    h2 { margin-top: 64px }
+    h2 { margin-top: 48px }
+    article + article { margin-top: 56px }
     .lead { font-size: 19px }
     table { font-size: 13px }
     thead th { font-size: 12px }
@@ -68,7 +74,10 @@
     .setups th, .setups .missing { white-space: normal }
     .rate { width: auto }
     .rate div { grid-template-columns: 1fr; gap: 6px }
-    .bar { height: 5px }
+    .bar-track { height: 5px }
+    .table :is(th, td):first-child { position: sticky; left: 0; z-index: 1; background: var(--page); box-shadow: 1px 0 0 var(--line) }
+    .table thead :is(th, td):first-child { z-index: 2; background: color-mix(in srgb, var(--line) 40%, var(--page)) }
+    .table tbody tr:hover :is(th, td):first-child { background: color-mix(in srgb, var(--accent) 6%, var(--page)) }
   }
 </style>
 
@@ -77,6 +86,7 @@
   <p class="lead">How many messages can one CPU send to Pulsar, or read from it? It depends on the client. These are the results for the Go and Java clients, and three for Elixir and Erlang.</p>
   <p>Each client runs the same small program against a new Pulsar 5.0.2, with one CPU and <span class="unit">2 GiB</span> of memory of its own. Pulsar has four other CPUs. Messages are JSON events of <span class="unit">1 KiB</span>. Queue sizes and batching are set the same for every client, and everything else is left at its default. Each figure is the median of three runs after a warmup, on an Apple M1 Pro with Docker Desktop.</p>
   <p id="about" class="note"></p>
+  <p class="note">Bars compare throughput within each table. Striped bars indicate clients waiting for Pulsar.</p>
 </header>
 
 <main>
@@ -225,9 +235,10 @@
       const { client, version } = own[0];
       const bar = element("span", { className: "bar", title: `Each run: ${own.map(run => number(run.messages_per_second)).join(", ")}` });
       bar.style.width = `${100 * rate / clients[0].rate}%`;
+      const track = element("span", { className: "bar-track" }, bar);
       return element("tr", { className: waiting(own) ? "waiting" : "" },
         element("th", { scope: "row" }, names[client] ?? client, element("span", { className: "version" }, version)),
-        element("td", { className: "rate" }, element("div", {}, number(rate), bar)),
+        element("td", { className: "rate" }, element("div", {}, number(rate), track)),
         ...shown.map(([, field, format]) => element("td", {}, format(median(own, field)))));
     });
     const missing = unsupported.map(client => element("tr", {},
@@ -235,8 +246,7 @@
       element("td", { className: "missing", colSpan: shown.length + 1 }, "Not supported")));
     const wrapper = element("div", { className: "table" },
       element("table", {}, element("thead", {}, head), element("tbody", {}, ...rows, ...missing)));
-    const note = "Striped: this client was waiting, and not using all of its CPU.";
-    return clients.some(({ own }) => waiting(own)) ? [wrapper, element("p", { className: "note" }, note)] : [wrapper];
+    return [wrapper];
   }
 
   const setups = {
