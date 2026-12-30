@@ -6,6 +6,42 @@ description = "Run the benchmarks and update docs/results.json"
 depends_post = ["clean"]
 run = "python run.py"
 
+[tasks.compare]
+description = "Compare two results files"
+usage = '''
+arg "<base>" help="Results of the version to compare with"
+arg "<new>" help="Results of the other version"
+'''
+run = '''
+#!/usr/bin/env python
+import json, os
+from statistics import median
+
+base, new = (json.load(open(os.environ[f"usage_{name}"])) for name in ("base", "new"))
+if changed := [key for key in base if key != "runs" and base[key] != new.get(key)]:
+    raise SystemExit(f"The results were measured with different {', '.join(changed)}.")
+
+def groups(results):
+    found = {}
+    for run in results["runs"]:
+        found.setdefault(f"{run['operation']} {run['case']} {run['client']}", []).append(run)
+    return found
+
+def describe(runs):
+    return f"{'/'.join(sorted({run['version'] for run in runs}))} ({len(runs)} runs)" if runs else "not measured"
+
+fields = {"msg/s": "messages_per_second", "CPU s/1M": "cpu_seconds_per_million", "MiB": "memory_mib", "p99 ms": "p99_ms"}
+base, new = groups(base), groups(new)
+for key in base | new:
+    print(f"\n{key}: {describe(base.get(key))} -> {describe(new.get(key))}")
+    for name, field in fields.items():
+        before, after = ([run[field] for run in side.get(key, []) if field in run] for side in (base, new))
+        if before and after:
+            overlap = min(before) <= max(after) and min(after) <= max(before)
+            print(f"  {name:9}{median(before):>12,.10g}{median(after):>12,.10g}"
+                  f"{median(after) / median(before) - 1:>+9.1%}{'  runs overlap' if overlap else ''}")
+'''
+
 [tasks.clean]
 description = "Stop the project's Docker environment and remove its volumes and data"
 run = "docker compose down --volumes"

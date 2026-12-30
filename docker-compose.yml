@@ -40,13 +40,21 @@ services:
     build:
       context: elixir
       dockerfile: pulsar-elixir/Dockerfile
-      additional_contexts:
-        pulsar_elixir: ${PULSAR_ELIXIR:-https://github.com/efcasado/pulsar-elixir.git#fa59c091ae9095512445d0b61efdd92aea03d3d4}
+      args: [PULSAR_ELIXIR]
 
   go:
+    <<: *client
+    build:
+      context: go
+      args: [PULSAR_GO]
+
+  # Fills the topics that consumers read, always with the default version of the Go client.
+  filler:
     <<: *client
     build: go
 
   java:
     <<: *client
-    build: java
+    build:
+      context: java
+      args: [PULSAR_JAVA]
