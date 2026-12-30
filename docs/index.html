@@ -2,206 +2,222 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
-<meta name="description" content="Throughput, CPU cost, memory and latency of Apache Pulsar clients for Elixir, Erlang, Go and Java, measured side by side.">
-<title>Apache Pulsar clients, measured</title>
+<title>Apache Pulsar client benchmarks</title>
+<meta name="description" content="Throughput, CPU cost, memory use and latency of the Elixir, Go and Java clients for Apache Pulsar, measured with the same configuration.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 3h12v2.5H2zM2 7h8v2.5H2zM2 11h5v2.5H2z' fill='%232f6f8f'/%3E%3C/svg%3E">
 <style>
   :root {
-    --page: #fff; --ink: #1b1f24; --muted: #5d666f; --line: #e4e7ea; --accent: #2f6f8f;
-    --serif: Charter, "Bitstream Charter", "Sitka Text", Cambria, "Noto Serif", serif;
-    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --page: #fff; --panel: #f6f8f9; --ink: #1b1f24; --muted: #5d666f; --line: #e1e5e8; --accent: #2f6f8f;
+    --elixir: #8847b9; --go: #00add8; --java: #b07219;
+    color-scheme: light dark;
   }
   @media (prefers-color-scheme: dark) {
-    :root { --page: #15181b; --ink: #e4e7ea; --muted: #9aa4ad; --line: #2b3136; --accent: #68a9c9 }
+    :root { --page: #15181b; --panel: #1c2024; --ink: #e4e7ea; --muted: #9aa4ad; --line: #2b3136; --accent: #68a9c9 }
   }
   * { box-sizing: border-box }
-  body { margin: 0; background: var(--page); color: var(--ink); font: 18px/1.65 var(--serif); -webkit-text-size-adjust: 100% }
-  header, main, footer { max-width: 880px; margin: 0 auto; padding: 0 24px }
-  header { padding-top: 72px }
-  footer { padding-bottom: 72px }
-  h1 { margin: 0 0 24px; font-size: 42px; line-height: 1.15; letter-spacing: -.015em; text-wrap: balance }
-  h2 { margin: 64px 0 12px; font-size: 28px; line-height: 1.25; letter-spacing: -.01em }
-  h3 { margin: 40px 0 8px; font-size: 23px; line-height: 1.3 }
-  h4 { margin: 28px 0 4px; font-size: 18px; line-height: 1.4 }
-  article + article { margin-top: 72px; border-top: 1px solid var(--line) }
-  p { max-width: 40rem; margin: 0 0 16px; text-wrap: pretty }
+  html { scroll-behavior: smooth }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-text-size-adjust: 100% }
+  header, main { max-width: 920px; margin: 0 auto; padding: 0 24px }
+  header { padding-top: 64px }
+  main { padding-bottom: 72px }
+  h1 { margin: 0 0 16px; font-size: 36px; line-height: 1.2; letter-spacing: -.02em; text-wrap: balance }
+  h2 { margin: 56px 0 12px; padding-top: 32px; border-top: 1px solid var(--line); font-size: 25px; line-height: 1.3; letter-spacing: -.01em }
+  h3 { margin: 36px 0 6px; font-size: 18px; line-height: 1.4 }
+  p { max-width: 44rem; margin: 0 0 14px; text-wrap: pretty }
   a { color: inherit; text-decoration-color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px }
   a:hover { color: var(--accent) }
   a:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 2px }
-  .lead { font-size: 21px; line-height: 1.55 }
+  nav { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 24px; font-size: 15px }
+  nav a { color: var(--accent); text-decoration: none }
+  nav a:hover { text-decoration: underline }
+  .elixir { --client: var(--elixir) }
+  .go { --client: var(--go) }
+  .java { --client: var(--java) }
+  .clients { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 28px 0 20px; padding: 0; max-width: none; list-style: none }
+  .clients li { display: flex; align-items: center; gap: 14px; margin: 0; padding: 16px 18px; border: 1px solid var(--line); border-top: 3px solid var(--client); border-radius: 4px; line-height: 1.4 }
+  .clients svg { flex: none; width: 34px; height: 34px; fill: var(--client) }
+  .clients a { font-weight: 600 }
+  .clients span { display: block; color: var(--muted); font-size: 14px }
+  .lead { font-size: 19px; line-height: 1.55 }
   .unit { white-space: nowrap }
+  .note, .settings { color: var(--muted); font-size: 14px }
   .change { display: block; color: var(--muted); font-size: 13px }
-  .note { color: var(--muted); font: 14px/1.55 var(--sans) }
-  .table { margin: 20px 0 12px; overflow-x: auto; scrollbar-width: thin }
-  table { width: 100%; border-collapse: collapse; font: 15px/1.4 var(--sans); font-variant-numeric: tabular-nums; white-space: nowrap }
-  th, td { padding: 12px 0 12px 20px; border-bottom: 1px solid var(--line); text-align: right; font-weight: 400 }
-  thead :is(th, td) { padding-top: 10px; padding-bottom: 10px; background: color-mix(in srgb, var(--line) 40%, transparent); border-bottom: 1px solid var(--line) }
-  thead th { color: var(--muted); font-size: 13px }
-  thead :is(th, td):first-child { padding-left: 0 }
-  th:first-child { padding-left: 0; text-align: left }
+  dl { display: grid; grid-template-columns: 12.5rem 1fr; margin: 16px 0 20px; border-top: 1px solid var(--line) }
+  dt, dd { margin: 0; padding: 11px 0; border-bottom: 1px solid var(--line) }
+  dt { padding-right: 20px; font-weight: 600 }
+  ul { max-width: 44rem; margin: 0 0 24px; padding-left: 20px }
+  li { margin-bottom: 8px }
+  .table { margin: 16px 0 12px; overflow-x: auto; scrollbar-width: thin }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.4; font-variant-numeric: tabular-nums; white-space: nowrap }
+  th, td { padding: 12px 12px 12px 20px; border-bottom: 1px solid var(--line); text-align: right; font-weight: 400 }
+  thead th { padding-top: 9px; padding-bottom: 9px; background: var(--panel); color: var(--muted); font-size: 13px }
+  th:first-child { padding-left: 12px; text-align: left }
   tbody tr:hover { background: color-mix(in srgb, var(--accent) 6%, transparent) }
   tbody th, tbody .rate { font-weight: 600 }
   .rate { width: 40% }
   .rate div { display: grid; grid-template-columns: 72px 1fr; align-items: center; gap: 18px }
-  .version { margin-left: 6px; color: var(--muted); font-size: 13px; font-weight: 400 }
   .bar-track { display: block; width: 100%; height: 10px; overflow: hidden; border-radius: 0 3px 3px 0; background: color-mix(in srgb, var(--line) 65%, transparent) }
-  .bar { display: block; height: 100%; border-radius: inherit; background: var(--accent) }
-  .waiting .bar { background: repeating-linear-gradient(135deg, var(--accent) 0 2px, transparent 2px 5px); box-shadow: inset 0 0 0 1px var(--accent) }
+  .bar { display: block; height: 100%; border-radius: inherit; background: var(--client, var(--accent)) }
+  .waiting .bar { background: repeating-linear-gradient(135deg, var(--client, var(--accent)) 0 2px, transparent 2px 5px); box-shadow: inset 0 0 0 1px var(--client, var(--accent)) }
   .missing { color: var(--muted) }
-  .missing[colspan] { text-align: left }
-  .features :is(th, td) { white-space: normal; vertical-align: baseline; text-align: left }
-  .features tbody th { white-space: nowrap }
   .setups tbody > tr > * { vertical-align: baseline }
   .setups thead th { white-space: normal; vertical-align: bottom; line-height: 1.3 }
-  dl { max-width: 40rem; margin: 0 }
-  dt { font-weight: 600 }
-  dd { margin: 0 0 14px }
   @media (max-width: 640px) {
-    body { font-size: 17px }
-    header { padding-top: 56px }
-    h1 { font-size: 33px }
-    h2 { margin-top: 48px }
-    article + article { margin-top: 56px }
-    .lead { font-size: 19px }
+    header { padding-top: 40px }
+    h1 { font-size: 29px }
+    h2 { margin-top: 44px; padding-top: 26px; font-size: 22px }
+    .lead { font-size: 17px }
+    .clients { grid-template-columns: 1fr; gap: 10px }
+    .clients li { padding: 11px 14px }
+    .clients svg { width: 28px; height: 28px }
+    dl { display: block }
+    dt { padding-bottom: 0; border-bottom: 0 }
+    dd { padding-top: 2px }
     table { font-size: 13px }
     thead th { font-size: 12px }
-    th, td { padding-left: 12px }
-    .version { display: none }
-    .features tbody th { white-space: normal }
-    .features :is(th, td) + * { padding-left: 8px }
+    th, td { padding-left: 12px; padding-right: 4px }
+    th:first-child { padding-left: 4px }
     .setups th + th, .setups td { padding-left: 7px }
-    .setups th, .setups .missing { white-space: normal }
+    .setups .missing { white-space: normal }
     .rate { width: auto }
     .rate div { grid-template-columns: 1fr; gap: 6px }
     .bar-track { height: 5px }
-    .table :is(th, td):first-child { position: sticky; left: 0; z-index: 1; background: var(--page); box-shadow: 1px 0 0 var(--line) }
-    .table thead :is(th, td):first-child { z-index: 2; background: color-mix(in srgb, var(--line) 40%, var(--page)) }
-    .table tbody tr:hover :is(th, td):first-child { background: color-mix(in srgb, var(--accent) 6%, var(--page)) }
+    .table th:first-child { position: sticky; left: 0; z-index: 1; background: var(--page); box-shadow: 1px 0 0 var(--line) }
+    .table thead th:first-child { z-index: 2; background: var(--panel) }
+    .table tbody tr:hover th:first-child { background: color-mix(in srgb, var(--accent) 6%, var(--page)) }
   }
 </style>
 
+<!-- From Simple Icons 16.42.0, CC0: https://simpleicons.org -->
+<svg style="display: none">
+  <symbol id="icon-elixir" viewBox="0 0 24 24"><path d="M19.793 16.575c0 3.752-2.927 7.426-7.743 7.426-5.249 0-7.843-3.71-7.843-8.29 0-5.21 3.892-12.952 8-15.647a.397.397 0 0 1 .61.371 9.716 9.716 0 0 0 1.694 6.518c.522.795 1.092 1.478 1.763 2.352.94 1.227 1.637 1.906 2.644 3.842l.015.028a7.107 7.107 0 0 1 .86 3.4z"/></symbol>
+  <symbol id="icon-go" viewBox="0 0 24 24"><path d="M1.811 10.231c-.047 0-.058-.023-.035-.059l.246-.315c.023-.035.081-.058.128-.058h4.172c.046 0 .058.035.035.07l-.199.303c-.023.036-.082.07-.117.07zM.047 11.306c-.047 0-.059-.023-.035-.058l.245-.316c.023-.035.082-.058.129-.058h5.328c.047 0 .07.035.058.07l-.093.28c-.012.047-.058.07-.105.07zm2.828 1.075c-.047 0-.059-.035-.035-.07l.163-.292c.023-.035.07-.07.117-.07h2.337c.047 0 .07.035.07.082l-.023.28c0 .047-.047.082-.082.082zm12.129-2.36c-.736.187-1.239.327-1.963.514-.176.046-.187.058-.34-.117-.174-.199-.303-.327-.548-.444-.737-.362-1.45-.257-2.115.175-.795.514-1.204 1.274-1.192 2.22.011.935.654 1.706 1.577 1.835.795.105 1.46-.175 1.987-.77.105-.13.198-.27.315-.434H10.47c-.245 0-.304-.152-.222-.35.152-.362.432-.97.596-1.274a.315.315 0 01.292-.187h4.253c-.023.316-.023.631-.07.947a4.983 4.983 0 01-.958 2.29c-.841 1.11-1.94 1.8-3.33 1.986-1.145.152-2.209-.07-3.143-.77-.865-.655-1.356-1.52-1.484-2.595-.152-1.274.222-2.419.993-3.424.83-1.086 1.928-1.776 3.272-2.02 1.098-.2 2.15-.07 3.096.571.62.41 1.063.97 1.356 1.648.07.105.023.164-.117.2m3.868 6.461c-1.064-.024-2.034-.328-2.852-1.029a3.665 3.665 0 01-1.262-2.255c-.21-1.32.152-2.489.947-3.529.853-1.122 1.881-1.706 3.272-1.95 1.192-.21 2.314-.095 3.33.595.923.63 1.496 1.484 1.648 2.605.198 1.578-.257 2.863-1.344 3.962-.771.783-1.718 1.273-2.805 1.495-.315.06-.63.07-.934.106zm2.78-4.72c-.011-.153-.011-.27-.034-.387-.21-1.157-1.274-1.81-2.384-1.554-1.087.245-1.788.935-2.045 2.033-.21.912.234 1.835 1.075 2.21.643.28 1.285.244 1.905-.07.923-.48 1.425-1.228 1.484-2.233z"/></symbol>
+  <symbol id="icon-java" viewBox="0 0 24 24"><path d="M11.915 0 11.7.215C9.515 2.4 7.47 6.39 6.046 10.483c-1.064 1.024-3.633 2.81-3.711 3.551-.093.87 1.746 2.611 1.55 3.235-.198.625-1.304 1.408-1.014 1.939.1.188.823.011 1.277-.491a13.389 13.389 0 0 0-.017 2.14c.076.906.27 1.668.643 2.232.372.563.956.911 1.667.911.397 0 .727-.114 1.024-.264.298-.149.571-.33.91-.5.68-.34 1.634-.666 3.53-.604 1.903.062 2.872.39 3.559.704.687.314 1.15.664 1.925.664.767 0 1.395-.336 1.807-.9.412-.563.631-1.33.72-2.24.06-.623.055-1.32 0-2.066.454.45 1.117.604 1.213.424.29-.53-.816-1.314-1.013-1.937-.198-.624 1.642-2.366 1.549-3.236-.08-.748-2.707-2.568-3.748-3.586C16.428 6.374 14.308 2.394 12.13.215zm.175 6.038a2.95 2.95 0 0 1 2.943 2.942 2.95 2.95 0 0 1-2.943 2.943A2.95 2.95 0 0 1 9.148 8.98a2.95 2.95 0 0 1 2.942-2.942zM8.685 7.983a3.515 3.515 0 0 0-.145.997c0 1.951 1.6 3.55 3.55 3.55 1.95 0 3.55-1.598 3.55-3.55 0-.329-.046-.648-.132-.951.334.095.64.208.915.336a42.699 42.699 0 0 1 2.042 5.829c.678 2.545 1.01 4.92.846 6.607-.082.844-.29 1.51-.606 1.94-.315.431-.713.651-1.315.651-.593 0-.932-.27-1.673-.61-.741-.338-1.825-.694-3.792-.758-1.974-.064-3.073.293-3.821.669-.375.188-.659.373-.911.5s-.466.2-.752.2c-.53 0-.876-.209-1.16-.64-.285-.43-.474-1.101-.545-1.948-.141-1.693.176-4.069.823-6.614a43.155 43.155 0 0 1 1.934-5.783c.348-.167.749-.31 1.192-.425zm-3.382 4.362a.216.216 0 0 1 .13.031c-.166.56-.323 1.116-.463 1.665a33.849 33.849 0 0 0-.547 2.555 3.9 3.9 0 0 0-.2-.39c-.58-1.012-.914-1.642-1.16-2.08.315-.24 1.679-1.755 2.24-1.781zm13.394.01c.562.027 1.926 1.543 2.24 1.783-.246.438-.58 1.068-1.16 2.08a4.428 4.428 0 0 0-.163.309 32.354 32.354 0 0 0-.562-2.49 40.579 40.579 0 0 0-.482-1.652.216.216 0 0 1 .127-.03z"/></symbol>
+</svg>
+
 <header>
-  <h1>Apache Pulsar clients, measured</h1>
-  <p class="lead">How many messages can one CPU send to Pulsar, or read from it? It depends on the client. These are the results for the Go and Java clients, and three for Elixir and Erlang.</p>
-  <p>Each client runs the same small program against a new Pulsar 5.0.2, with one CPU and <span class="unit">2 GiB</span> of memory of its own. Pulsar has four other CPUs. Messages are JSON events of <span class="unit">1 KiB</span>. Queue sizes and batching are set the same for every client, and everything else is left at its default. Each figure is the median of three runs after a warmup, on an Apple M1 Pro with Docker Desktop.</p>
+  <h1>Apache Pulsar client benchmarks</h1>
+  <p class="lead">These benchmarks compare the Elixir, Go and Java clients for <a href="https://pulsar.apache.org/">Apache Pulsar</a>. All three do the same work with the same configuration, to show how fast each one is and what it costs in CPU time and memory.</p>
+  <p>They measure the clients, not Pulsar. The figures say little about how much a Pulsar cluster can handle.</p>
+  <ul class="clients">
+    <li class="elixir"><svg aria-hidden="true"><use href="#icon-elixir"/></svg><div><a href="https://github.com/efcasado/pulsar-elixir">Elixir</a><span>Community client</span></div></li>
+    <li class="go"><svg aria-hidden="true"><use href="#icon-go"/></svg><div><a href="https://github.com/apache/pulsar-client-go">Go</a><span>Official client</span></div></li>
+    <li class="java"><svg aria-hidden="true"><use href="#icon-java"/></svg><div><a href="https://github.com/apache/pulsar/tree/master/pulsar-client">Java</a><span>Official client</span></div></li>
+  </ul>
   <p id="about" class="note"></p>
-  <p class="note">Bars compare throughput within each table. Striped bars indicate clients waiting for Pulsar.</p>
+  <nav aria-label="Contents"><a href="#scenarios">Scenarios</a><a href="#methodology">Methodology</a><a href="#producers">Producers</a><a href="#consumers">Consumers</a><a href="#limitations">Limitations</a></nav>
 </header>
 
 <main>
-  <article data-clients="elixir go java">
-    <h2>pulsar-elixir, Go and Java</h2>
-    <p><a href="https://github.com/apache/pulsar-client-go">Go</a> and <a href="https://github.com/apache/pulsar/tree/master/pulsar-client">Java</a> are the official clients. <a href="https://github.com/efcasado/pulsar-elixir">pulsar-elixir</a> is a community project.</p>
+  <h2 id="scenarios">Scenarios</h2>
+  <p>A producer sends messages to a topic, and a consumer reads them from it. What limits either one depends on how an application uses it, so both are measured in four scenarios, and each scenario answers a question.</p>
+  <dl>
+    <dt>Single messages</dt>
+    <dd>What does a client spend on every message? Each one travels by itself, as commands and notifications that cannot wait do.</dd>
+    <dt>Batches</dt>
+    <dd>How much does it save to send messages in groups? This suits steady streams, such as clicks, logs or sensor readings, where volume matters more than a few milliseconds.</dd>
+    <dt>Compressed batches</dt>
+    <dd>What does compression cost? It saves network traffic and storage, but takes CPU time.</dd>
+    <dt>Scaling out</dt>
+    <dd>What helps when one producer or consumer is not enough? The client gets more CPUs, and then a second producer or consumer, a second connection or a second partition.</dd>
+  </dl>
 
-    <h3>Producers</h3>
-    <p>Many senders share one producer. Each waits for Pulsar to acknowledge its message before it sends the next.</p>
+  <h2 id="methodology">Methodology</h2>
+  <p>The configuration below is the same for all clients. Each scenario lists the settings that it adds, which are also the same for all of them. Everything else is left at the client’s default.</p>
+  <dl>
+    <dt>Hardware</dt>
+    <dd>Apple M1 Pro with 10 cores and <span class="unit">32 GiB</span> of memory, running Docker Desktop.</dd>
+    <dt>Client resources</dt>
+    <dd>One CPU, or four when scaling out, and <span class="unit">2 GiB</span> of memory. Only one client runs at a time.</dd>
+    <dt>Pulsar</dt>
+    <dd>Version 5.0.2 in standalone mode, with four other CPUs and <span class="unit">6 GiB</span> of memory.</dd>
+    <dt>Messages</dt>
+    <dd>JSON events of <span class="unit">1 KiB</span>, each with a key and three properties.</dd>
+    <dt>Runs</dt>
+    <dd>Three for each scenario, each with a new Pulsar and a warmup that is not measured. The tables show the median.</dd>
+  </dl>
 
-    <section data-operation="producer" data-case="unbatched">
-      <h4>One message at a time</h4>
-      <p>Every message leaves as soon as it is sent. This is for messages that should not wait, such as commands and notifications. There are 100 senders.</p>
-    </section>
-
-    <section data-operation="producer" data-case="batched">
-      <h4>In batches</h4>
-      <p>The producer holds messages for up to <span class="unit">5 ms</span>, and sends up to 100 of them together. This suits a steady stream, such as clicks, logs or sensor readings, where volume matters more than a few milliseconds. There are 1,000 senders.</p>
-    </section>
-
-    <section data-operation="producer" data-case="batched-zstd">
-      <h4>In compressed batches</h4>
-      <p>The same, with each batch compressed with zstd, to save on network and storage. These events shrink to about a fifth of their size.</p>
-    </section>
-
-    <section data-operation="producer" data-scaling>
-      <h4>Scaling out</h4>
-      <p>When one producer is not enough, an application can add another, give each its own connection, or split the topic into partitions. This table shows messages per second with four CPUs for each client, because one leaves nothing to run in parallel. There are 2,000 senders in every column, and messages go in batches.</p>
-    </section>
-
-    <h3>Consumers</h3>
-    <p>One consumer reads a topic that is already full, and acknowledges every message. Applications do this when they catch up after downtime, or process their history again.</p>
-
-    <section data-operation="consumer" data-case="unbatched">
-      <h4>One message at a time</h4>
-      <p>The messages were sent without batching, so Pulsar delivers each one by itself.</p>
-    </section>
-
-    <section data-operation="consumer" data-case="batched">
-      <h4>In batches</h4>
-      <p>Messages arrive up to 100 at a time, and the client takes each batch apart.</p>
-    </section>
-
-    <section data-operation="consumer" data-case="batched-zstd">
-      <h4>In compressed batches</h4>
-      <p>The client also decompresses each batch.</p>
-    </section>
-
-    <section data-operation="consumer" data-scaling>
-      <h4>Scaling out</h4>
-      <p>The same choices for a consumer that falls behind, again with four CPUs and messages in batches. Two consumers share one subscription, so each message goes to one of them.</p>
-    </section>
-  </article>
-
-  <article data-clients="elixir pulsar_ex erlang">
-    <h2>Clients for Elixir and Erlang</h2>
-    <p>These run the same scenarios, except for compressed batches, which only pulsar-elixir supports with zstd. They do not all do the same work, so read the speeds next to what each one offers.</p>
-
-    <div class="table features">
-      <table>
-        <thead><tr><td></td>
-          <th scope="col"><a href="https://github.com/efcasado/pulsar-elixir">pulsar-elixir</a></th>
-          <th scope="col"><a href="https://hex.pm/packages/pulsar_ex">pulsar_ex</a></th>
-          <th scope="col"><a href="https://github.com/emqx/pulsar-client-erl">pulsar-client-erl</a></th></tr></thead>
-        <tbody>
-          <tr><th scope="row">Compression</th><td>LZ4, Snappy, zlib, zstd</td><td>LZ4, with an optional package</td><td>Snappy and zlib, for producers only</td></tr>
-          <tr><th scope="row">Filling a batch</th><td>Waits as long as you set</td><td>Waits <span class="unit">10 ms</span> or more</td><td>Sends what is waiting</td></tr>
-          <tr><th scope="row">Reading a batch</th><td>Messages with key and properties</td><td>Messages with key and properties</td><td>Payloads only, acknowledged together</td></tr>
-          <tr><th scope="row">Connections</th><td>Shared</td><td>Shared</td><td>One for each producer and consumer, and each partition</td></tr>
-          <tr><th scope="row">Dead-letter topics</th><td>Yes</td><td>Yes</td><td>No</td></tr>
-        </tbody>
-      </table>
-    </div>
-
-    <h3>Producers</h3>
-    <section data-operation="producer" data-case="unbatched"><h4>One message at a time</h4></section>
-    <section data-operation="producer" data-case="batched"><h4>In batches</h4></section>
-    <section data-operation="producer" data-scaling><h4>Scaling out</h4></section>
-
-    <h3>Consumers</h3>
-    <p>The consumer of pulsar_ex takes messages from its queue at intervals. They are set here to <span class="unit">10 ms</span>, the shortest it allows, and it is still often waiting for the next one.</p>
-    <section data-operation="consumer" data-case="unbatched"><h4>One message at a time</h4></section>
-    <section data-operation="consumer" data-case="batched"><h4>In batches</h4></section>
-    <section data-operation="consumer" data-scaling><h4>Scaling out</h4></section>
-
-    <p class="note">Two clients are left out. <a href="https://hex.pm/packages/stargate">stargate</a> uses Pulsar’s WebSocket API instead of its binary protocol, and had its last release in 2022. <a href="https://hex.pm/packages/pulserl">pulserl</a> had its last in 2020.</p>
-  </article>
-</main>
-
-<footer>
-  <h2>Reading the tables</h2>
+  <h3>Metrics</h3>
   <dl>
     <dt>Messages/s</dt>
-    <dd>Messages handled per second. A client with a striped bar left more than 10% of its CPU idle while it waited, usually for Pulsar, so its CPU was not the limit.</dd>
+    <dd>Messages handled per second. Bars compare the clients in one table. A striped bar means that the client used less than 90% of its CPU, so it spent time waiting and its CPU was not the limit.</dd>
     <dt>CPU per million</dt>
     <dd>CPU time spent on a million messages. It can be compared even between clients that were waiting.</dd>
     <dt>Memory</dt>
-    <dd>The most that the client’s container used, including its runtime.</dd>
+    <dd>The most memory that the client’s container used, including the language runtime.</dd>
     <dt>p50 and p99</dt>
-    <dd>Half of the messages were acknowledged within the p50 time, and 99% within the p99 time.</dd>
-    <dt>Scaling out</dt>
-    <dd>Messages per second, and how that compares with the same client’s first column. A client only gains when what it adds was the limit, so ×1.0 can also mean that Pulsar was.</dd>
+    <dd>The time within which 50% and 99% of messages were acknowledged, for producers. One message in 100 is timed.</dd>
   </dl>
-  <h2>Limits</h2>
-  <p>This is one machine and three runs, so trust the large differences and not the small ones. Pulsar runs without its journal, which makes acknowledgements faster than in a durable setup.</p>
-  <p>These benchmarks are maintained by the author of pulsar-elixir. The programs for
-    <a href="https://github.com/efcasado/pulsar-clients-benchmarks/tree/main/elixir">Elixir and Erlang</a>,
-    <a href="https://github.com/efcasado/pulsar-clients-benchmarks/blob/main/go/main.go">Go</a> and
-    <a href="https://github.com/efcasado/pulsar-clients-benchmarks/blob/main/java/Benchmark.java">Java</a>
-    are short. If one of them does not do its client justice, please <a href="https://github.com/efcasado/pulsar-clients-benchmarks/issues">open an issue</a>.</p>
+
+  <h2 id="producers">Producers</h2>
+  <p>Many concurrent senders share one producer. Each waits for Pulsar to acknowledge its message before it sends the next.</p>
+  <p class="settings">Flow control: as many unacknowledged messages as there are senders</p>
+
+  <section data-operation="producer" data-case="unbatched">
+    <h3>Single messages</h3>
+    <p class="settings">Batching off · 100 senders · 400,000 messages per run</p>
+  </section>
+
+  <section data-operation="producer" data-case="batched">
+    <h3>Batches</h3>
+    <p>A batch is sent when it has 100 messages, or after <span class="unit">5 ms</span>.</p>
+    <p class="settings">Up to 100 messages per batch · 1,000 senders · 1.5 million messages per run</p>
+  </section>
+
+  <section data-operation="producer" data-case="batched-zstd">
+    <h3>Compressed batches</h3>
+    <p>The same batches, compressed with zstd to about a fifth of their size.</p>
+    <p class="settings">Up to 100 messages per batch · zstd · 1,000 senders · 1.5 million messages per run</p>
+  </section>
+
+  <section data-operation="producer" data-scaling>
+    <h3>Scaling out</h3>
+    <p>Messages per second with one producer, with two, and with a topic split into two partitions. Below each figure is how it compares with the same client’s first column. A client gains only if what was added had been its limit, so ×1.0 can also mean that Pulsar was.</p>
+    <p class="settings">Four CPUs · Up to 100 messages per batch · 2,000 senders in every column · 2 million messages per run</p>
+  </section>
+
+  <h2 id="consumers">Consumers</h2>
+  <p>One consumer works through a topic that is already full, as applications do after downtime or when they process their history again. It reads the payload and properties of every message, and acknowledges it.</p>
+  <p class="settings">Flow control: each consumer requests 1,000 messages in advance, and 500 more each time it has taken 500</p>
+
+  <section data-operation="consumer" data-case="unbatched">
+    <h3>Single messages</h3>
+    <p>The messages were sent without batching, so Pulsar delivers each one by itself.</p>
+    <p class="settings">1 million messages per run</p>
+  </section>
+
+  <section data-operation="consumer" data-case="batched">
+    <h3>Batches</h3>
+    <p>Messages arrive in batches, which the client takes apart.</p>
+    <p class="settings">Up to 100 messages per batch · 4 million messages per run</p>
+  </section>
+
+  <section data-operation="consumer" data-case="batched-zstd">
+    <h3>Compressed batches</h3>
+    <p>The client also decompresses each batch.</p>
+    <p class="settings">Up to 100 messages per batch · zstd · 4 million messages per run</p>
+  </section>
+
+  <section data-operation="consumer" data-scaling>
+    <h3>Scaling out</h3>
+    <p>The same comparison for consumers. Two consumers share one subscription, so each message goes to one of them.</p>
+    <p class="settings">Four CPUs · Up to 100 messages per batch · 4 million messages per run</p>
+  </section>
+
+  <h2 id="limitations">Limitations</h2>
+  <ul>
+    <li>All results come from one machine and three runs. Large differences are meaningful, and small ones may not be.</li>
+    <li>Pulsar and the client run on the same machine, so there is no real network between them.</li>
+    <li>Pulsar does not write messages to its journal here, so it acknowledges them faster than a durable setup would.</li>
+    <li>The clients’ defaults differ, and they affect the results.</li>
+    <li>There are other clients for Elixir and Erlang, which are not measured.</li>
+    <li>The author of the Elixir client maintains these benchmarks. The programs for <a href="https://github.com/efcasado/pulsar-clients-benchmarks/tree/main/elixir">Elixir</a>, <a href="https://github.com/efcasado/pulsar-clients-benchmarks/blob/main/go/main.go">Go</a> and <a href="https://github.com/efcasado/pulsar-clients-benchmarks/blob/main/java/Benchmark.java">Java</a> are short and open to review. If one of them does not do its client justice, please <a href="https://github.com/efcasado/pulsar-clients-benchmarks/issues">open an issue</a>.</li>
+  </ul>
   <p class="note"><a href="https://github.com/efcasado/pulsar-clients-benchmarks">Source and instructions</a> · <a href="results.json">Raw results</a></p>
-</footer>
+</main>
 
 <script type="module">
-  const names = { elixir: "pulsar-elixir", pulsar_ex: "pulsar_ex", erlang: "pulsar-client-erl", go: "Go", java: "Java" };
+  const names = { elixir: "Elixir", go: "Go", java: "Java" };
   const number = (value, digits = 0) => value.toLocaleString("en", { minimumFractionDigits: digits, maximumFractionDigits: digits });
   const columns = [
     ["CPU per million", "cpu_seconds_per_million", value => `${number(value, 1)} s`],
@@ -220,7 +236,7 @@
     return node;
   };
 
-  function table(runs, unsupported) {
+  function table(runs) {
     const clients = [...Map.groupBy(runs, run => run.client).values()]
       .map(own => ({ own, rate: median(own, "messages_per_second") }))
       .sort((a, b) => b.rate - a.rate);
@@ -232,20 +248,16 @@
       element("th", { scope: "col", className: "rate" }, element("div", {}, "Messages/s")),
       ...shown.map(([title]) => heading(title)));
     const rows = clients.map(({ own, rate }) => {
-      const { client, version } = own[0];
       const bar = element("span", { className: "bar", title: `Each run: ${own.map(run => number(run.messages_per_second)).join(", ")}` });
       bar.style.width = `${100 * rate / clients[0].rate}%`;
       const track = element("span", { className: "bar-track" }, bar);
-      return element("tr", { className: waiting(own) ? "waiting" : "" },
-        element("th", { scope: "row" }, names[client] ?? client, element("span", { className: "version" }, version)),
+      return element("tr", { className: `${own[0].client}${waiting(own) ? " waiting" : ""}` },
+        element("th", { scope: "row" }, names[own[0].client] ?? own[0].client),
         element("td", { className: "rate" }, element("div", {}, number(rate), track)),
         ...shown.map(([, field, format]) => element("td", {}, format(median(own, field)))));
     });
-    const missing = unsupported.map(client => element("tr", {},
-      element("th", { scope: "row" }, names[client] ?? client),
-      element("td", { className: "missing", colSpan: shown.length + 1 }, "Not supported")));
     const wrapper = element("div", { className: "table" },
-      element("table", {}, element("thead", {}, head), element("tbody", {}, ...rows, ...missing)));
+      element("table", {}, element("thead", {}, head), element("tbody", {}, ...rows)));
     return [wrapper];
   }
 
@@ -256,18 +268,17 @@
     "scaling-partitions": "One, on two partitions",
   };
 
-  function scaling(runs, without) {
+  function scaling(runs) {
     const heading = title => element("th", { scope: "col" }, title);
     const rows = [...Map.groupBy(runs, run => run.client).values()].map(own => {
       const rates = Object.keys(setups).map(name =>
         median(own.filter(run => run.case === name), "messages_per_second") || 0);
-      const { client, version } = own[0];
-      return { best: Math.max(...rates), row: element("tr", {},
-        element("th", { scope: "row" }, names[client] ?? client, element("span", { className: "version" }, version)),
+      return { best: Math.max(...rates), row: element("tr", { className: own[0].client },
+        element("th", { scope: "row" }, names[own[0].client] ?? own[0].client),
         ...rates.map((rate, i) => rate
           ? element("td", {}, number(rate),
             element("span", { className: "change" }, i ? `×${number(rate / rates[0], 1)}` : "\u00a0"))
-          : element("td", { className: "missing" }, without(Object.keys(setups)[i]).includes(client) ? "Not supported" : "Not measured"))) };
+          : element("td", { className: "missing" }, "Not measured"))) };
     }).sort((a, b) => b.best - a.best).map(({ row }) => row);
     const head = element("tr", {}, heading("Client"), ...Object.values(setups).map(heading));
     return [element("div", { className: "table setups" },
@@ -286,15 +297,17 @@
 
   const about = document.querySelector("#about");
   try {
-    const { runs, unsupported } = await (await fetch("results.json")).json();
+    const { runs } = await (await fetch("results.json")).json();
     about.textContent = measured(runs);
-    for (const section of document.querySelectorAll("section")) {
+    for (const client of document.querySelectorAll(".clients li")) {
+      const version = runs.find(run => run.client === client.className)?.version;
+      if (version) client.querySelector("span").append(` · ${version}`);
+    }
+    for (const section of document.querySelectorAll("section[data-operation]")) {
       const { operation, case: name } = section.dataset;
-      const clients = section.closest("article").dataset.clients.split(" ");
-      const without = name => clients.filter(client => unsupported[client]?.includes(name));
-      const own = runs.filter(run => run.operation === operation && clients.includes(run.client)
+      const own = runs.filter(run => run.operation === operation
         && (name ? run.case === name : run.case in setups));
-      section.append(...own.length ? (name ? table(own, without(name)) : scaling(own, without)) : [element("p", { className: "note" }, "Not measured in this run.")]);
+      section.append(...own.length ? (name ? table(own) : scaling(own)) : [element("p", { className: "note" }, "Not measured in this run.")]);
     }
   } catch (error) {
     about.textContent = "The results could not be loaded.";

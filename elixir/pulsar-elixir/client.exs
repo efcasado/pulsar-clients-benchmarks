@@ -4,11 +4,11 @@ defmodule Drain do
   @moduledoc false
   use Pulsar.Consumer.Callback
 
-  def init(on_payload, _context), do: {:ok, on_payload}
+  def init(on_message, _context), do: {:ok, on_message}
 
-  def handle_message(message, on_payload) do
-    on_payload.(message.payload)
-    {:ok, on_payload}
+  def handle_message(message, on_message) do
+    on_message.(message.payload, Pulsar.Message.properties(message))
+    {:ok, on_message}
   end
 end
 
@@ -16,7 +16,7 @@ defmodule Client do
   @moduledoc false
   def version, do: Application.spec(:pulsar, :vsn)
 
-  def consume(c, on_payload) do
+  def consume(c, on_message) do
     queue = c["receiver_queue"]
     start_clients(c)
 
@@ -29,7 +29,7 @@ defmodule Client do
           flow_initial: queue,
           flow_threshold: div(queue, 2),
           flow_refill: div(queue, 2),
-          init_args: on_payload
+          init_args: on_message
         )
     end
   end
@@ -57,7 +57,13 @@ defmodule Client do
     end
   end
 
-  def send({producer, client}, payload), do: Pulsar.Producer.send(producer, payload, client: client)
+  def send({producer, client}, message) do
+    Pulsar.Producer.send(producer, message.payload,
+      client: client,
+      partition_key: message.key,
+      properties: message.properties
+    )
+  end
 
   # A client opens one connection to the broker.
   defp start_clients(c) do

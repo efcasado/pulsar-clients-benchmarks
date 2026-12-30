@@ -24,6 +24,7 @@ type config struct {
 	BatchSize                                   int `json:"batch_size"`
 	BatchDelayMS                                int `json:"batch_delay_ms"`
 	LatencyEvery                                int `json:"latency_every"`
+	Properties                                  map[string]string
 }
 
 type result struct {
@@ -104,8 +105,8 @@ func consume(clients []pulsar.Client, c config) result {
 		go func() {
 			for {
 				message := must(consumer.Receive(context.Background()))
-				if len(message.Payload()) != c.Size {
-					check(fmt.Errorf("unexpected payload size"))
+				if len(message.Payload()) != c.Size || len(message.Properties()) != len(c.Properties) {
+					check(fmt.Errorf("unexpected message"))
 				}
 				check(consumer.Ack(message))
 				switch handled.Add(1) {
@@ -147,6 +148,7 @@ func sendAll(producers []pulsar.Producer, payloads []byte, messages int, c confi
 			producer := producers[sender%len(producers)]
 			offset := sender * c.Size % len(payloads)
 			payload := payloads[offset : offset+c.Size]
+			key := fmt.Sprintf("customer-%d", sender+1)
 			var latency []int64
 			ack := make(chan error, 1)
 			for i := 0; i < messages/c.Concurrency; i++ {
@@ -156,7 +158,8 @@ func sendAll(producers []pulsar.Producer, payloads []byte, messages int, c confi
 					before = time.Now()
 				}
 				// Send flushes the batch it adds to, which would defeat batching.
-				producer.SendAsync(context.Background(), &pulsar.ProducerMessage{Payload: payload},
+				message := &pulsar.ProducerMessage{Payload: payload, Key: key, Properties: c.Properties}
+				producer.SendAsync(context.Background(), message,
 					func(_ pulsar.MessageID, _ *pulsar.ProducerMessage, err error) { ack <- err })
 				check(<-ack)
 				if sampled {

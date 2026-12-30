@@ -3,9 +3,9 @@ defmodule Benchmark do
   Measures an Elixir or Erlang client, through a module with these functions:
 
     * `version()`
-    * `consume(config, on_payload)` starts the consumers, which pass each payload to `on_payload`
+    * `consume(config, on_message)` starts the consumers, which pass each payload and its properties to `on_message`
     * `produce(config)` starts the producers, and returns one or more to share the senders among
-    * `send(producer, payload)` sends a message and waits for its acknowledgement
+    * `send(producer, message)` sends a payload with a key and properties, and waits for its acknowledgement
   """
 
   def run(client) do
@@ -20,8 +20,8 @@ defmodule Benchmark do
     total = warmup + messages
     parent = self()
 
-    client.consume(c, fn payload ->
-      if byte_size(payload) != size, do: raise("unexpected payload size")
+    client.consume(c, fn payload, properties ->
+      if byte_size(payload) != size or map_size(properties) != map_size(c["properties"]), do: raise("unexpected message")
 
       case :atomics.add_get(handled, 1, 1) do
         ^warmup -> send(parent, :warm)
@@ -39,7 +39,12 @@ defmodule Benchmark do
     payloads = IO.binread(:stdio, :eof)
     payloads = for i <- 0..(div(byte_size(payloads), size) - 1), do: binary_part(payloads, i * size, size)
     producers = client.produce(c)
-    senders = Enum.zip([1..c["concurrency"], Stream.cycle(producers), Stream.cycle(payloads)])
+
+    messages =
+      for {sender, payload} <- Enum.zip(1..c["concurrency"], Stream.cycle(payloads)),
+          do: %{payload: payload, key: "customer-#{sender}", properties: c["properties"]}
+
+    senders = Enum.zip([1..c["concurrency"], Stream.cycle(producers), messages])
 
     send_all(c["warmup"], senders, c, client)
     start = start()
@@ -52,15 +57,15 @@ defmodule Benchmark do
     latency_every = c["latency_every"]
 
     senders
-    |> Enum.map(fn {sender, producer, payload} ->
+    |> Enum.map(fn {sender, producer, message} ->
       Task.async(fn ->
         Enum.reduce(1..div(messages, c["concurrency"]), [], fn i, latency ->
           if rem(sender + i, latency_every) == 0 do
             before = now()
-            {:ok, _} = client.send(producer, payload)
+            {:ok, _} = client.send(producer, message)
             [now() - before | latency]
           else
-            {:ok, _} = client.send(producer, payload)
+            {:ok, _} = client.send(producer, message)
             latency
           end
         end)
