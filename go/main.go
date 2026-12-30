@@ -20,10 +20,13 @@ type config struct {
 	Messages, Warmup, Size, Concurrency         int
 	Workers, Connections                        int
 	Batching                                    bool
-	ReceiverQueue                               int `json:"receiver_queue"`
-	BatchSize                                   int `json:"batch_size"`
-	BatchDelayMS                                int `json:"batch_delay_ms"`
-	LatencyEvery                                int `json:"latency_every"`
+	ReceiverQueue                               int  `json:"receiver_queue"`
+	AckGroupSize                                int  `json:"ack_group_size"`
+	AckDelayMS                                  int  `json:"ack_delay_ms"`
+	BatchIndexAck                               bool `json:"batch_index_ack"`
+	BatchSize                                   int  `json:"batch_size"`
+	BatchDelayMS                                int  `json:"batch_delay_ms"`
+	LatencyEvery                                int  `json:"latency_every"`
 	Properties                                  map[string]string
 }
 
@@ -96,7 +99,10 @@ func consume(clients []pulsar.Client, c config) result {
 	for i := range consumers {
 		consumers[i] = must(clients[i%len(clients)].Subscribe(pulsar.ConsumerOptions{
 			Topic: c.Topic, SubscriptionName: c.Subscription, Type: pulsar.Shared,
-			ReceiverQueueSize: c.ReceiverQueue,
+			ReceiverQueueSize: c.ReceiverQueue, EnableBatchIndexAcknowledgment: c.BatchIndexAck,
+			AckGroupingOptions: &pulsar.AckGroupingOptions{
+				MaxSize: uint32(c.AckGroupSize), MaxTime: time.Duration(c.AckDelayMS) * time.Millisecond,
+			},
 		}))
 	}
 	var handled atomic.Int64
