@@ -67,8 +67,8 @@ by hand.
 1. Add its program and Dockerfile in a directory of its own, with a default version
    in the Dockerfile that a build argument can change. Follow
    [go/main.go](go/main.go), or [elixir/pulsar-elixir](elixir/pulsar-elixir) for Elixir and Erlang.
-2. Use the same queue sizes and batching as the others, and leave everything else at its default. Say so on
-   the page when a client needs an exception.
+2. Use the same queue sizes, batching and acknowledgement settings as the others, and leave everything else at
+   its default. Say so on the page when a client needs an exception.
 3. Add it to `docker-compose.yml`, to `CLIENTS` in `run.py`, and to `docs/index.html`: the list of
    clients, `names`, a color, and an icon from [Simple Icons](https://simpleicons.org).
 

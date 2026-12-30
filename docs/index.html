@@ -166,7 +166,7 @@
 
   <section data-operation="producer" data-case="batched-zstd">
     <h3>Compressed batches</h3>
-    <p>The same batches, compressed with zstd to about a fifth of their size.</p>
+    <p>The same batches, compressed with zstd to about a fifth of their size. Go compresses at level 5, and Elixir and Java at level 3, because Java offers only that level and Go does not offer it.</p>
     <p class="settings">Up to 100 messages per batch · zstd · 1,000 senders · 1.5 million messages per run</p>
   </section>
 
@@ -209,7 +209,7 @@
     <li>All results come from one machine and three runs. Large differences are meaningful, and small ones may not be.</li>
     <li>Pulsar and the client run on the same machine, so there is no real network between them.</li>
     <li>Pulsar does not write messages to its journal here, so it acknowledges them faster than a durable setup would.</li>
-    <li>The clients’ defaults differ, and they affect the results.</li>
+    <li>Settings that this page does not list are each client’s defaults. They can differ, and affect the results.</li>
     <li>There are other clients for Elixir and Erlang, which are not measured.</li>
     <li>The author of the Elixir client maintains these benchmarks. The programs for <a href="https://github.com/efcasado/pulsar-clients-benchmarks/tree/main/elixir">Elixir</a>, <a href="https://github.com/efcasado/pulsar-clients-benchmarks/blob/main/go/main.go">Go</a> and <a href="https://github.com/efcasado/pulsar-clients-benchmarks/blob/main/java/Benchmark.java">Java</a> are short and open to review. If one of them does not do its client justice, please <a href="https://github.com/efcasado/pulsar-clients-benchmarks/issues">open an issue</a>.</li>
   </ul>

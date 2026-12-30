@@ -15,7 +15,8 @@ import org.apache.pulsar.client.api.*;
 
 public final class Benchmark {
   record Config(String operation, String topic, String subscription, int messages, int warmup, int size,
-                int concurrency, int receiver_queue, boolean batching, int batch_size, int batch_delay_ms,
+                int concurrency, int receiver_queue, int ack_group_size, int ack_delay_ms, boolean batch_index_ack,
+                boolean batching, int batch_size, int batch_delay_ms,
                 String compression, int latency_every, int workers, int connections,
                 Map<String, String> properties) {}
 
@@ -63,7 +64,9 @@ public final class Benchmark {
     for (int i = 0; i < c.workers; i++) {
       consumers.add(clients.get(i % clients.size()).newConsumer().topic(c.topic).subscriptionName(c.subscription)
           .subscriptionType(SubscriptionType.Shared)
-          .receiverQueueSize(c.receiver_queue).subscribe());
+          .receiverQueueSize(c.receiver_queue)
+          .maxAcknowledgmentGroupSize(c.ack_group_size).acknowledgmentGroupTime(c.ack_delay_ms, TimeUnit.MILLISECONDS)
+          .enableBatchIndexAcknowledgment(c.batch_index_ack).subscribe());
     }
     AtomicInteger handled = new AtomicInteger();
     CountDownLatch warm = new CountDownLatch(1);

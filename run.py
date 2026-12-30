@@ -22,7 +22,8 @@ CLIENTS = ["elixir", "go", "java"]
 
 # Timing every send slows some clients down far more than others, so senders time one in latency_every.
 # Every message has these properties, and the key of its sender: a single key would leave a partition idle.
-SETTINGS = {"size": 1024, "receiver_queue": 1000, "batch_size": 100, "batch_delay_ms": 5, "latency_every": 100,
+SETTINGS = {"size": 1024, "receiver_queue": 1000, "ack_group_size": 1000, "ack_delay_ms": 100,
+            "batch_index_ack": False, "batch_size": 100, "batch_delay_ms": 5, "latency_every": 100,
             "properties": {"content-type": "application/json", "source": "orders",
                            "trace-id": "4bf92f3577b34da6a3ce929d0e0e4736"}}
 # Which CPUs a client gets. Pulsar has 1 to 4, in docker-compose.yml.

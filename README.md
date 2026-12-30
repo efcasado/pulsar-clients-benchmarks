@@ -63,7 +63,7 @@ with the state of the machine. Before you trust a difference of a few percent, m
 files, and check that it holds.
 
 The programs use the current API of each client, so much older versions may not build. For pulsar-elixir, that is any
-before 3.0.0.
+before 4.1.0.
 
 ## Contributing
 

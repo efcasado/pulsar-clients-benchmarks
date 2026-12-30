@@ -29,6 +29,9 @@ defmodule Client do
           flow_initial: queue,
           flow_threshold: div(queue, 2),
           flow_refill: div(queue, 2),
+          ack_buffer_size: c["ack_group_size"],
+          ack_flush_interval_ms: c["ack_delay_ms"],
+          batch_index_ack_enabled: c["batch_index_ack"],
           init_args: on_message
         )
     end
