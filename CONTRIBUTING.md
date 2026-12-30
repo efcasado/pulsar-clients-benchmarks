@@ -33,9 +33,9 @@ its measurements as JSON.
 - **CPUs.** [docker-compose.yml](docker-compose.yml) gives Pulsar and the client CPUs of their own. A client
   has one, so any time that it is idle was spent waiting. The scaling scenarios give it four.
 - **Producers.** Senders share a producer, and each waits for its message to be acknowledged before it
-  sends the next.
+  sends the next. Its messages have a key of its own, and the same properties as the others.
 - **Consumers.** The Go client fills a topic. Each client then reads it from the start through a
-  subscription of its own, and acknowledges every message.
+  subscription of its own, reads the payload and properties of every message, and acknowledges it.
 - **Measuring.** A client does as little of it as possible, because that takes CPU time too. Pulsar counts a
   producer's messages, and each sender times one in 100. A consumer reports when it has handled the last.
 
@@ -71,11 +71,11 @@ by hand.
 ## Adding a client
 
 1. Add its program and Dockerfile in a directory of its own, with its versions pinned. Follow
-   [go/main.go](go/main.go), or [elixir/pulsar_ex](elixir/pulsar_ex) for Elixir and Erlang.
+   [go/main.go](go/main.go), or [elixir/pulsar-elixir](elixir/pulsar-elixir) for Elixir and Erlang.
 2. Use the same queue sizes and batching as the others, and leave everything else at its default. Say so on
    the page when a client needs an exception.
-3. Add it to `docker-compose.yml`, to `CLIENTS` in `run.py`, and to `names` and a section in `docs/index.html`.
-   List the scenarios that it cannot run in `UNSUPPORTED`.
+3. Add it to `docker-compose.yml`, to `CLIENTS` in `run.py`, and to `docs/index.html`: the list of
+   clients, `names`, a color, and an icon from [Simple Icons](https://simpleicons.org).
 
 ## Pull requests
 

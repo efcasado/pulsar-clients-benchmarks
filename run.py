@@ -18,12 +18,13 @@ from urllib.request import Request, urlopen
 from uuid import UUID
 
 ROOT = Path(__file__).parent
-CLIENTS = ["elixir", "pulsar_ex", "erlang", "go", "java"]
-# Neither has zstd, and the Erlang client opens a connection for every producer and consumer.
-UNSUPPORTED = {"pulsar_ex": ["batched-zstd"], "erlang": ["batched-zstd", "scaling-workers"]}
+CLIENTS = ["elixir", "go", "java"]
 
 # Timing every send slows some clients down far more than others, so senders time one in latency_every.
-SETTINGS = {"size": 1024, "receiver_queue": 1000, "batch_size": 100, "batch_delay_ms": 5, "latency_every": 100}
+# Every message has these properties, and the key of its sender: a single key would leave a partition idle.
+SETTINGS = {"size": 1024, "receiver_queue": 1000, "batch_size": 100, "batch_delay_ms": 5, "latency_every": 100,
+            "properties": {"content-type": "application/json", "source": "orders",
+                           "trace-id": "4bf92f3577b34da6a3ce929d0e0e4736"}}
 # Which CPUs a client gets. Pulsar has 1 to 4, in docker-compose.yml.
 CPUS = {1: "0", 4: "0,5-7"}
 
@@ -131,7 +132,7 @@ def create_topic(config):
 
 
 def create_subscription(config):
-    """At the start of the topic, where the Erlang client cannot start by itself."""
+    """At the start of the topic, so that no client has to ask for it."""
     create(f"{config['topic']}/subscription/{config['subscription']}", {"ledgerId": -1, "entryId": -1})
 
 
@@ -146,7 +147,8 @@ def check_disk(messages):
     output = compose("exec", "-T", "pulsar", "df", "-Pk", "/pulsar", stdout=subprocess.PIPE).stdout
     size, _used, available = (int(kib) * 1024 for kib in output.splitlines()[-1].split()[1:4])
     spare = available - size * 0.05
-    needed = messages * SETTINGS["size"] * 1.1
+    # The key, the properties and what else Pulsar stores add less than a quarter.
+    needed = messages * SETTINGS["size"] * 1.25
     if spare < needed:
         raise SystemExit(f"Docker needs {(needed - spare) / 1e9:.1f} GB more free disk")
 
@@ -195,14 +197,13 @@ def setup(pulsar):
         "docker": {key: docker[key] for key in ("ServerVersion", "OperatingSystem", "Architecture", "NCPU", "MemTotal")},
         "settings": SETTINGS,
         "cases": CASES,
-        "unsupported": UNSUPPORTED,
     }
 
 
 def runs_to_keep(results, setup, operations, cases, clients):
     """The runs in earlier results that a new measurement does not replace."""
-    kept = [run for run in results.get("runs", [])
-            if not (run["operation"] in operations and run["case"] in cases and run["client"] in clients)]
+    kept = [run for run in results.get("runs", []) if run["client"] in CLIENTS
+            and not (run["operation"] in operations and run["case"] in cases and run["client"] in clients)]
     changed = [key for key in setup if results.get(key) != setup[key]]
     if kept and changed:
         raise SystemExit(f"The other results were measured with different {', '.join(changed)}. "
@@ -226,8 +227,6 @@ def run_case(operation, case, clients):
             create_topic(config)
             run_client("go", config | {"operation": "producer", "concurrency": 1000, "workers": 1, "connections": 1})
         for client in clients:
-            if case in UNSUPPORTED.get(client, []):
-                continue
             own = config | ({"subscription": client} if operation == "consumer" else {"topic": client})
             if operation == "producer":
                 create_topic(own)

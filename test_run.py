@@ -49,6 +49,12 @@ class RunsToKeepTest(unittest.TestCase):
         with self.assertRaisesRegex(SystemExit, "different pulsar"):
             self.keep(["elixir"], {"pulsar": "5.1.0"})
 
+    def test_drops_clients_that_are_no_longer_measured(self):
+        removed = [{"operation": "consumer", "case": "batched", "client": "removed"}]
+        results = self.RESULTS | {"runs": self.RESULTS["runs"] + removed}
+        kept = run.runs_to_keep(results, self.SETUP, ["consumer"], ["batched"], ["elixir"])
+        self.assertEqual([run["client"] for run in kept], ["go"])
+
     def test_everything_can_be_measured_in_a_new_setup(self):
         self.assertEqual(self.keep(["elixir", "go"], {"pulsar": "5.1.0"}), [])
 

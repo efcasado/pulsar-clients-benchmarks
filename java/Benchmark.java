@@ -5,6 +5,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -15,7 +16,8 @@ import org.apache.pulsar.client.api.*;
 public final class Benchmark {
   record Config(String operation, String topic, String subscription, int messages, int warmup, int size,
                 int concurrency, int receiver_queue, boolean batching, int batch_size, int batch_delay_ms,
-                String compression, int latency_every, int workers, int connections) {}
+                String compression, int latency_every, int workers, int connections,
+                Map<String, String> properties) {}
 
   record Result(String version, long duration_us, long cpu_us, long memory_peak,
                 List<Long> latency_us) {}
@@ -71,7 +73,9 @@ public final class Benchmark {
         try {
           while (true) {
             Message<byte[]> message = consumer.receive();
-            if (message.getData().length != c.size) throw new IllegalStateException("unexpected payload size");
+            if (message.getData().length != c.size || message.getProperties().size() != c.properties.size()) {
+              throw new IllegalStateException("unexpected message");
+            }
             consumer.acknowledge(message);
             int count = handled.incrementAndGet();
             if (count == c.warmup) warm.countDown();
@@ -114,11 +118,12 @@ public final class Benchmark {
           Producer<byte[]> producer = producers.get(sender % producers.size());
           int offset = sender * c.size % payloads.length;
           byte[] payload = Arrays.copyOfRange(payloads, offset, offset + c.size);
+          String key = "customer-" + (sender + 1);
           List<Long> latency = new ArrayList<>();
           for (int i = 0; i < messages / c.concurrency; i++) {
             boolean sampled = (sender + i) % c.latency_every == 0;
             long before = sampled ? System.nanoTime() : 0;
-            producer.sendAsync(payload).get();
+            producer.newMessage().key(key).properties(c.properties).value(payload).sendAsync().get();
             if (sampled) latency.add((System.nanoTime() - before) / 1_000);
           }
           synchronized (m) {

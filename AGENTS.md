@@ -26,8 +26,8 @@ alone until it ends. When only one client changed, measure only that client.
 | --- | --- |
 | `run.py` | Scenarios, settings, and the run itself |
 | `docker-compose.yml` | Versions, CPUs and memory of Pulsar and the clients |
-| `elixir/benchmark.exs` | What the Elixir and Erlang clients share |
-| `elixir/*/client.exs`, `go/main.go`, `java/Benchmark.java` | One program for each client |
+| `elixir/pulsar-elixir/client.exs`, `go/main.go`, `java/Benchmark.java` | One program for each client |
+| `elixir/benchmark.exs` | The part of the Elixir program that does not depend on the client |
 | `docs/index.html`, `docs/results.json` | The page, published by GitHub Pages from `main` |
 
 ## Rules
