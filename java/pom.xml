@@ -7,7 +7,7 @@
     <dependency>
       <groupId>org.apache.pulsar</groupId>
       <artifactId>pulsar-client</artifactId>
-      <version>5.0.2</version>
+      <version>${pulsar.version}</version>
     </dependency>
     <dependency>
       <groupId>com.google.code.gson</groupId>

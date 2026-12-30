@@ -46,6 +46,25 @@ mise run benchmark -- consumer --clients elixir java --cases batched
 | `--repetitions` | `3` | Runs of each scenario |
 | `--output` | `docs/results.json` | The results to update |
 
+### Comparing two versions of a client
+
+`PULSAR_ELIXIR`, `PULSAR_GO` and `PULSAR_JAVA` select the released version of each client to measure. Write the
+results of each version to a file of its own, since they update the published ones otherwise, and compare the
+two files:
+
+```sh
+PULSAR_JAVA=4.2.6 mise run benchmark -- --clients java --cases batched --output /tmp/java-4.2.6.json
+PULSAR_JAVA=5.0.2 mise run benchmark -- --clients java --cases batched --output /tmp/java-5.0.2.json
+mise run compare /tmp/java-4.2.6.json /tmp/java-5.0.2.json
+```
+
+It prints the medians of both versions and the change between them, and says when their runs overlap. Results drift
+with the state of the machine. Before you trust a difference of a few percent, measure both versions again, to new
+files, and check that it holds.
+
+The programs use the current API of each client, so much older versions may not build. For pulsar-elixir, that is any
+before 3.0.0.
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).

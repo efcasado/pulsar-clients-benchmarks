@@ -183,12 +183,6 @@ def services():
     return json.loads(config)["services"]
 
 
-def elixir_version(service):
-    """A version of pulsar-elixir that tells apart commits between releases."""
-    ref = service["build"]["additional_contexts"]["pulsar_elixir"].partition("#")[2]
-    return ref[:7] if len(ref) == 40 else ref or "checkout"
-
-
 def setup(pulsar):
     """What has to be the same for two results to be compared."""
     docker = json.loads(subprocess.check_output(["docker", "info", "--format", "{{json .}}"]))
@@ -225,7 +219,7 @@ def run_case(operation, case, clients):
         if operation == "consumer":
             print(f"{case}: filling the topic", flush=True)
             create_topic(config)
-            run_client("go", config | {"operation": "producer", "concurrency": 1000, "workers": 1, "connections": 1})
+            run_client("filler", config | {"operation": "producer", "concurrency": 1000, "workers": 1, "connections": 1})
         for client in clients:
             own = config | ({"subscription": client} if operation == "consumer" else {"topic": client})
             if operation == "producer":
@@ -266,8 +260,7 @@ def main():
     current = setup(config["pulsar"])
     previous = json.loads(args.output.read_text()) if args.output.exists() else {}
     kept = runs_to_keep(previous, current, operations, args.cases, args.clients)
-    # The Go client also fills the topics that consumers read.
-    compose("build", *{"go", *args.clients})
+    compose("build", "filler", *args.clients)
     runs = []
     for operation in operations:
         for case in args.cases:
@@ -277,8 +270,6 @@ def main():
     date = datetime.now(timezone.utc).date().isoformat()
     for run in runs:
         run["date"] = date
-        if run["client"] == "elixir":
-            run["version"] = elixir_version(config["elixir"])
     args.output.write_text(json.dumps(current | {"runs": kept + runs}, indent=1) + "\n")
     report(runs)
 

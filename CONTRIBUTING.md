@@ -12,6 +12,7 @@ with Compose. `mise install` installs the Python version in [mise.toml](mise.tom
 | --- | --- |
 | `mise run test` | Tests `run.py` |
 | `mise run benchmark` | Runs the benchmarks |
+| `mise run compare <base> <new>` | Compares two results files |
 | `mise run clean` | Removes the project's Docker containers, volumes and data |
 | `mise run page` | Serves the page at http://localhost:8000 |
 
@@ -34,25 +35,18 @@ its measurements as JSON.
   has one, so any time that it is idle was spent waiting. The scaling scenarios give it four.
 - **Producers.** Senders share a producer, and each waits for its message to be acknowledged before it
   sends the next. Its messages have a key of its own, and the same properties as the others.
-- **Consumers.** The Go client fills a topic. Each client then reads it from the start through a
-  subscription of its own, reads the payload and properties of every message, and acknowledges it.
+- **Consumers.** The default version of the Go client fills a topic. Each client then reads it from the start
+  through a subscription of its own, reads the payload and properties of every message, and acknowledges it.
 - **Measuring.** A client does as little of it as possible, because that takes CPU time too. Pulsar counts a
   producer's messages, and each sender times one in 100. A consumer reports when it has handled the last.
 
-## Working on pulsar-elixir
+## Client versions
 
-Its version is the commit in [docker-compose.yml](docker-compose.yml). `PULSAR_ELIXIR` selects another, either a
-checkout or a Git reference. Compare a branch with the version it starts from:
+Clients are released versions from Hex, the Go module proxy and Maven Central, with the dependencies that each
+version asks for. The default is in each client's Dockerfile, and the README shows how to
+[compare it with another](README.md#comparing-two-versions-of-a-client).
 
-```sh
-PULSAR_ELIXIR=../pulsar-elixir mise run benchmark -- --clients elixir --output /tmp/branch.json
-PULSAR_ELIXIR=https://github.com/efcasado/pulsar-elixir.git#main mise run benchmark -- --clients elixir --output /tmp/main.json
-```
-
-Results drift with the state of the machine, so measure both on the same day, and alternate between them
-before you trust a difference of a few percent.
-
-To publish a new version, change the commit in `docker-compose.yml` and measure only pulsar-elixir:
+To publish a new version, change the default and measure only that client, for example:
 
 ```sh
 mise run benchmark -- --clients elixir
@@ -70,7 +64,8 @@ by hand.
 
 ## Adding a client
 
-1. Add its program and Dockerfile in a directory of its own, with its versions pinned. Follow
+1. Add its program and Dockerfile in a directory of its own, with a default version
+   in the Dockerfile that a build argument can change. Follow
    [go/main.go](go/main.go), or [elixir/pulsar-elixir](elixir/pulsar-elixir) for Elixir and Erlang.
 2. Use the same queue sizes and batching as the others, and leave everything else at its default. Say so on
    the page when a client needs an exception.
