@@ -151,6 +151,7 @@
 
   <h2 id="producers">Producers</h2>
   <p>Many concurrent senders share one producer. Each waits for Pulsar to acknowledge its message before it sends the next.</p>
+  <p class="settings">Flow control: as many unacknowledged messages as there are senders</p>
 
   <section data-operation="producer" data-case="unbatched">
     <h3>Single messages</h3>
@@ -176,7 +177,8 @@
   </section>
 
   <h2 id="consumers">Consumers</h2>
-  <p>One consumer works through a topic that is already full, as applications do after downtime or when they process their history again. It reads the payload and properties of every message, and acknowledges it. Its queue holds up to 1,000 messages.</p>
+  <p>One consumer works through a topic that is already full, as applications do after downtime or when they process their history again. It reads the payload and properties of every message, and acknowledges it.</p>
+  <p class="settings">Flow control: each consumer requests 1,000 messages in advance, and 500 more each time it has taken 500</p>
 
   <section data-operation="consumer" data-case="unbatched">
     <h3>Single messages</h3>
