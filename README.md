@@ -28,7 +28,7 @@ mise install
 mise run benchmark
 ```
 
-Full runs take over an hour and update `docs/results.json`. The benchmark starts and stops the project's
+Full runs take about 45 minutes and update `docs/results.json`. The benchmark starts and stops the project's
 Docker environment and removes its volumes and data; use `mise run clean` for cleanup alone.
 
 To measure a subset while preserving other results:

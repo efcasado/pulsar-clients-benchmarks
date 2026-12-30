@@ -42,7 +42,7 @@
   .unit { white-space: nowrap }
   .note, .settings { color: var(--muted); font-size: 14px }
   .change { display: block; color: var(--muted); font-size: 13px }
-  dl { display: grid; grid-template-columns: 11rem 1fr; margin: 16px 0 20px; border-top: 1px solid var(--line) }
+  dl { display: grid; grid-template-columns: 12.5rem 1fr; margin: 16px 0 20px; border-top: 1px solid var(--line) }
   dt, dd { margin: 0; padding: 11px 0; border-bottom: 1px solid var(--line) }
   dt { padding-right: 20px; font-weight: 600 }
   ul { max-width: 44rem; margin: 0 0 24px; padding-left: 20px }
@@ -128,7 +128,7 @@
     <dt>Hardware</dt>
     <dd>Apple M1 Pro with 10 cores and <span class="unit">32 GiB</span> of memory, running Docker Desktop.</dd>
     <dt>Client resources</dt>
-    <dd>One CPU and <span class="unit">2 GiB</span> of memory. Only one client runs at a time.</dd>
+    <dd>One CPU, or four when scaling out, and <span class="unit">2 GiB</span> of memory. Only one client runs at a time.</dd>
     <dt>Pulsar</dt>
     <dd>Version 5.0.2 in standalone mode, with four other CPUs and <span class="unit">6 GiB</span> of memory.</dd>
     <dt>Messages</dt>
@@ -173,7 +173,7 @@
   <section data-operation="producer" data-scaling>
     <h3>Scaling out</h3>
     <p>Messages per second with one producer, with two, and with a topic split into two partitions. Below each figure is how it compares with the same client’s first column. A client gains only if what was added had been its limit, so ×1.0 can also mean that Pulsar was.</p>
-    <p class="settings">Four CPUs for the client · Up to 100 messages per batch · 2,000 senders in every column · 2 million messages per run</p>
+    <p class="settings">Four CPUs · Up to 100 messages per batch · 2,000 senders in every column · 2 million messages per run</p>
   </section>
 
   <h2 id="consumers">Consumers</h2>
@@ -201,7 +201,7 @@
   <section data-operation="consumer" data-scaling>
     <h3>Scaling out</h3>
     <p>The same comparison for consumers. Two consumers share one subscription, so each message goes to one of them.</p>
-    <p class="settings">Four CPUs for the client · Up to 100 messages per batch · 4 million messages per run</p>
+    <p class="settings">Four CPUs · Up to 100 messages per batch · 4 million messages per run</p>
   </section>
 
   <h2 id="limitations">Limitations</h2>
