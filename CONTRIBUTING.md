@@ -33,12 +33,12 @@ its measurements as JSON.
 
 - **CPUs.** [docker-compose.yml](docker-compose.yml) gives Pulsar and the client CPUs of their own. A client
   has one, so any time that it is idle was spent waiting. The scaling scenarios give it four.
-- **Producers.** Senders share a producer, and each waits for its message to be acknowledged before it
-  sends the next. Its messages have a key of its own, and the same properties as the others.
+- **Producers.** Senders share the producers. Each sends its share of the messages in flight, waits until all
+  of them are acknowledged, and starts over. Messages have one of many keys, and all have the same properties.
 - **Consumers.** The default version of the Go client fills a topic. Each client then reads it from the start
   through a subscription of its own, reads the payload and properties of every message, and acknowledges it.
 - **Measuring.** A client does as little of it as possible, because that takes CPU time too. Pulsar counts a
-  producer's messages, and each sender times one in 100. A consumer reports when it has handled the last.
+  producer's messages, and each sender times about one in 100. A consumer reports when it has handled the last.
 
 ## Client versions
 

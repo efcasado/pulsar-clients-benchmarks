@@ -5,7 +5,8 @@ defmodule Benchmark do
     * `version()`
     * `consume(config, on_message)` starts the consumers, which pass each payload and its properties to `on_message`
     * `produce(config)` starts the producers, and returns one or more to share the senders among
-    * `send(producer, message)` sends a payload with a key and properties, and waits for its acknowledgement
+    * `send_async(producer, message)` sends a payload with a key and properties, and returns a reference
+    * `await(reference)` waits for the acknowledgement
   """
 
   def run(client) do
@@ -41,10 +42,11 @@ defmodule Benchmark do
     producers = client.produce(c)
 
     messages =
-      for {sender, payload} <- Enum.zip(1..c["concurrency"], Stream.cycle(payloads)),
-          do: %{payload: payload, key: "customer-#{sender}", properties: c["properties"]}
+      for {number, payload} <- Enum.zip(1..c["in_flight"], Stream.cycle(payloads)),
+          do: %{payload: payload, key: "customer-#{number}", properties: c["properties"]}
 
-    senders = Enum.zip([1..c["concurrency"], Stream.cycle(producers), messages])
+    groups = Enum.chunk_every(messages, div(c["in_flight"], c["senders"]))
+    senders = Enum.zip([1..c["senders"], Stream.cycle(producers), groups])
 
     send_all(c["warmup"], senders, c, client)
     start = start()
@@ -52,27 +54,32 @@ defmodule Benchmark do
     finish(start, latency)
   end
 
-  # Each of the concurrent senders waits for its message to be acknowledged before sending the next.
-  defp send_all(messages, senders, c, client) do
-    latency_every = c["latency_every"]
-
+  # Each sender sends its share of the messages in flight, waits until all are acknowledged, and starts over.
+  defp send_all(count, senders, c, client) do
     senders
-    |> Enum.map(fn {sender, producer, message} ->
+    |> Enum.map(fn {sender, producer, messages} ->
       Task.async(fn ->
-        Enum.reduce(1..div(messages, c["concurrency"]), [], fn i, latency ->
-          if rem(sender + i, latency_every) == 0 do
-            before = now()
-            {:ok, _} = client.send(producer, message)
-            [now() - before | latency]
-          else
-            {:ok, _} = client.send(producer, message)
-            latency
-          end
-        end)
+        for group <- 1..div(count, c["in_flight"]),
+            latency <- send_group(messages, sender + group * length(messages), producer, c["latency_every"], client),
+            do: latency
       end)
     end)
     |> Task.await_many(:infinity)
     |> Enum.concat()
+  end
+
+  defp send_group(messages, first, producer, latency_every, client) do
+    messages
+    |> Enum.with_index(first)
+    |> Enum.map(fn {message, number} ->
+      before = if rem(number, latency_every) == 0, do: now()
+      {:ok, ref} = client.send_async(producer, message)
+      {ref, before}
+    end)
+    |> Enum.flat_map(fn {ref, before} ->
+      {:ok, _} = client.await(ref)
+      if before, do: [now() - before], else: []
+    end)
   end
 
   defp start, do: {cpu_us(), now()}

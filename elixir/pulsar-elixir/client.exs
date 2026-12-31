@@ -52,7 +52,7 @@ defmodule Client do
           batch_size: c["batch_size"],
           flush_interval: c["batch_delay_ms"],
           compression: String.to_existing_atom(c["compression"]),
-          max_pending_messages: c["concurrency"]
+          max_pending_messages: c["in_flight"]
         )
 
       :ok = Pulsar.Producer.await_ready(producer, client: client, timeout: 60_000)
@@ -60,13 +60,15 @@ defmodule Client do
     end
   end
 
-  def send({producer, client}, message) do
-    Pulsar.Producer.send(producer, message.payload,
+  def send_async({producer, client}, message) do
+    Pulsar.Producer.send_async(producer, message.payload,
       client: client,
       partition_key: message.key,
       properties: message.properties
     )
   end
+
+  def await(ref), do: Pulsar.Producer.await(ref)
 
   # A client opens one connection to the broker.
   defp start_clients(c) do
