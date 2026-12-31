@@ -51,6 +51,7 @@ CASES = {
     "scaling-workers": SCALING | {"workers": 2},
     "scaling-connections": SCALING | {"workers": 2, "connections": 2},
     "scaling-partitions": SCALING | {"connections": 2, "partitions": 2},
+    "scaling-all": SCALING | {"workers": 2, "connections": 4, "partitions": 2},
 }
 
 
@@ -203,7 +204,10 @@ def runs_to_keep(results, setup, operations, cases, clients):
     """The runs in earlier results that a new measurement does not replace."""
     kept = [run for run in results.get("runs", []) if run["client"] in CLIENTS
             and not (run["operation"] in operations and run["case"] in cases and run["client"] in clients)]
-    changed = [key for key in setup if results.get(key) != setup[key]]
+    changed = [key for key in setup if key != "cases" and results.get(key) != setup[key]]
+    # A new case does not affect the results of the others.
+    changed += sorted(case for case in {run["case"] for run in kept}
+                      if results["cases"].get(case) != setup["cases"].get(case))
     if kept and changed:
         raise SystemExit(f"The other results were measured with different {', '.join(changed)}. "
                          "Run everything, or use --output to write to another file.")

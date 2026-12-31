@@ -133,7 +133,10 @@ func consume(clients []pulsar.Client, c config) result {
 	<-warm
 	m := start()
 	<-done
-	return m.finish()
+	result := m.finish()
+	// Send the last acknowledgements, or Pulsar may redeliver their messages while the consumers disconnect.
+	time.Sleep(2 * time.Duration(c.AckDelayMS) * time.Millisecond)
+	return result
 }
 
 func produce(clients []pulsar.Client, c config) result {

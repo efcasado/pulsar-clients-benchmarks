@@ -94,6 +94,16 @@
    "compression": "zstd",
    "producer": 2000000,
    "consumer": 4000000
+  },
+  "scaling-all": {
+   "cpus": 4,
+   "workers": 2,
+   "connections": 4,
+   "partitions": 2,
+   "batching": true,
+   "compression": "zstd",
+   "producer": 2000000,
+   "consumer": 4000000
   }
  },
  "runs": [
@@ -3323,6 +3333,361 @@
    "memory_mib": 63,
    "p50_ms": 3.641,
    "p99_ms": 6.206,
+   "date": "2026-12-31"
+  },
+  {
+   "operation": "consumer",
+   "case": "scaling-all",
+   "client": "elixir",
+   "version": "4.1.1",
+   "messages_per_second": 1184768,
+   "per_second": [
+    1124227,
+    1234463
+   ],
+   "jitter": 0.047,
+   "cpu_seconds_per_million": 3.013,
+   "cpu_used": 3.57,
+   "memory_mib": 135,
+   "date": "2026-12-31"
+  },
+  {
+   "operation": "consumer",
+   "case": "scaling-all",
+   "client": "go",
+   "version": "0.21.0",
+   "messages_per_second": 752288,
+   "per_second": [
+    667526,
+    736944,
+    795163,
+    779877
+   ],
+   "jitter": 0.066,
+   "cpu_seconds_per_million": 3.916,
+   "cpu_used": 2.95,
+   "memory_mib": 50,
+   "date": "2026-12-31"
+  },
+  {
+   "operation": "consumer",
+   "case": "scaling-all",
+   "client": "java",
+   "version": "5.0.2",
+   "messages_per_second": 857411,
+   "per_second": [
+    847822,
+    858764,
+    888917,
+    850518
+   ],
+   "jitter": 0.019,
+   "cpu_seconds_per_million": 4.084,
+   "cpu_used": 3.5,
+   "memory_mib": 371,
+   "date": "2026-12-31"
+  },
+  {
+   "operation": "consumer",
+   "case": "scaling-all",
+   "client": "go",
+   "version": "0.21.0",
+   "messages_per_second": 709099,
+   "per_second": [
+    706320,
+    714311,
+    704963,
+    731324,
+    699340
+   ],
+   "jitter": 0.016,
+   "cpu_seconds_per_million": 4.254,
+   "cpu_used": 3.02,
+   "memory_mib": 47,
+   "date": "2026-12-31"
+  },
+  {
+   "operation": "consumer",
+   "case": "scaling-all",
+   "client": "java",
+   "version": "5.0.2",
+   "messages_per_second": 861644,
+   "per_second": [
+    838869,
+    854452,
+    888228,
+    889113
+   ],
+   "jitter": 0.025,
+   "cpu_seconds_per_million": 4.045,
+   "cpu_used": 3.49,
+   "memory_mib": 372,
+   "date": "2026-12-31"
+  },
+  {
+   "operation": "consumer",
+   "case": "scaling-all",
+   "client": "elixir",
+   "version": "4.1.1",
+   "messages_per_second": 1236600,
+   "per_second": [
+    1208712,
+    1193585
+   ],
+   "jitter": 0.006,
+   "cpu_seconds_per_million": 2.941,
+   "cpu_used": 3.64,
+   "memory_mib": 136,
+   "date": "2026-12-31"
+  },
+  {
+   "operation": "consumer",
+   "case": "scaling-all",
+   "client": "java",
+   "version": "5.0.2",
+   "messages_per_second": 835013,
+   "per_second": [
+    814863,
+    869387,
+    864834,
+    814990
+   ],
+   "jitter": 0.031,
+   "cpu_seconds_per_million": 4.035,
+   "cpu_used": 3.37,
+   "memory_mib": 377,
+   "date": "2026-12-31"
+  },
+  {
+   "operation": "consumer",
+   "case": "scaling-all",
+   "client": "elixir",
+   "version": "4.1.1",
+   "messages_per_second": 1272686,
+   "per_second": [
+    1266996,
+    1301439
+   ],
+   "jitter": 0.013,
+   "cpu_seconds_per_million": 2.927,
+   "cpu_used": 3.73,
+   "memory_mib": 119,
+   "date": "2026-12-31"
+  },
+  {
+   "operation": "consumer",
+   "case": "scaling-all",
+   "client": "go",
+   "version": "0.21.0",
+   "messages_per_second": 701977,
+   "per_second": [
+    744167,
+    739008,
+    649926,
+    661736
+   ],
+   "jitter": 0.062,
+   "cpu_seconds_per_million": 4.279,
+   "cpu_used": 3.0,
+   "memory_mib": 43,
+   "date": "2026-12-31"
+  },
+  {
+   "operation": "producer",
+   "case": "scaling-all",
+   "client": "elixir",
+   "version": "4.1.1",
+   "messages_per_second": 357417,
+   "per_second": [
+    305871,
+    366067,
+    391916,
+    385280,
+    387592
+   ],
+   "jitter": 0.087,
+   "cpu_seconds_per_million": 10.108,
+   "cpu_used": 3.61,
+   "memory_mib": 158,
+   "p50_ms": 1.822,
+   "p99_ms": 4.85,
+   "date": "2026-12-31"
+  },
+  {
+   "operation": "producer",
+   "case": "scaling-all",
+   "client": "go",
+   "version": "0.21.0",
+   "messages_per_second": 285333,
+   "per_second": [
+    290957,
+    296052,
+    291891,
+    271418,
+    273957,
+    294431
+   ],
+   "jitter": 0.035,
+   "cpu_seconds_per_million": 11.179,
+   "cpu_used": 3.19,
+   "memory_mib": 117,
+   "p50_ms": 2.818,
+   "p99_ms": 5.679,
+   "date": "2026-12-31"
+  },
+  {
+   "operation": "producer",
+   "case": "scaling-all",
+   "client": "java",
+   "version": "5.0.2",
+   "messages_per_second": 261223,
+   "per_second": [
+    266969,
+    275101,
+    274553,
+    265247,
+    268204,
+    248851,
+    264728
+   ],
+   "jitter": 0.03,
+   "cpu_seconds_per_million": 8.555,
+   "cpu_used": 2.23,
+   "memory_mib": 341,
+   "p50_ms": 2.45,
+   "p99_ms": 5.621,
+   "date": "2026-12-31"
+  },
+  {
+   "operation": "producer",
+   "case": "scaling-all",
+   "client": "go",
+   "version": "0.21.0",
+   "messages_per_second": 281377,
+   "per_second": [
+    274157,
+    272420,
+    284538,
+    290405,
+    285518,
+    287127
+   ],
+   "jitter": 0.024,
+   "cpu_seconds_per_million": 11.331,
+   "cpu_used": 3.19,
+   "memory_mib": 106,
+   "p50_ms": 2.86,
+   "p99_ms": 5.789,
+   "date": "2026-12-31"
+  },
+  {
+   "operation": "producer",
+   "case": "scaling-all",
+   "client": "java",
+   "version": "5.0.2",
+   "messages_per_second": 262738,
+   "per_second": [
+    227521,
+    256141,
+    272557,
+    277483,
+    275451,
+    275347,
+    275674
+   ],
+   "jitter": 0.064,
+   "cpu_seconds_per_million": 8.532,
+   "cpu_used": 2.24,
+   "memory_mib": 349,
+   "p50_ms": 2.486,
+   "p99_ms": 5.849,
+   "date": "2026-12-31"
+  },
+  {
+   "operation": "producer",
+   "case": "scaling-all",
+   "client": "elixir",
+   "version": "4.1.1",
+   "messages_per_second": 360385,
+   "per_second": [
+    376717,
+    355723,
+    323118,
+    390252,
+    378015
+   ],
+   "jitter": 0.065,
+   "cpu_seconds_per_million": 10.194,
+   "cpu_used": 3.67,
+   "memory_mib": 150,
+   "p50_ms": 1.826,
+   "p99_ms": 4.425,
+   "date": "2026-12-31"
+  },
+  {
+   "operation": "producer",
+   "case": "scaling-all",
+   "client": "java",
+   "version": "5.0.2",
+   "messages_per_second": 260973,
+   "per_second": [
+    253297,
+    263759,
+    269963,
+    268505,
+    268715,
+    270472,
+    272330
+   ],
+   "jitter": 0.023,
+   "cpu_seconds_per_million": 8.597,
+   "cpu_used": 2.24,
+   "memory_mib": 331,
+   "p50_ms": 2.452,
+   "p99_ms": 5.418,
+   "date": "2026-12-31"
+  },
+  {
+   "operation": "producer",
+   "case": "scaling-all",
+   "client": "elixir",
+   "version": "4.1.1",
+   "messages_per_second": 368270,
+   "per_second": [
+    332454,
+    386112,
+    393814,
+    388258,
+    369488
+   ],
+   "jitter": 0.06,
+   "cpu_seconds_per_million": 10.127,
+   "cpu_used": 3.73,
+   "memory_mib": 145,
+   "p50_ms": 1.792,
+   "p99_ms": 4.145,
+   "date": "2026-12-31"
+  },
+  {
+   "operation": "producer",
+   "case": "scaling-all",
+   "client": "go",
+   "version": "0.21.0",
+   "messages_per_second": 272041,
+   "per_second": [
+    278655,
+    281731,
+    285082,
+    248337,
+    266515,
+    284012
+   ],
+   "jitter": 0.048,
+   "cpu_seconds_per_million": 11.558,
+   "cpu_used": 3.14,
+   "memory_mib": 101,
+   "p50_ms": 2.925,
+   "p99_ms": 6.131,
    "date": "2026-12-31"
   }
  ]

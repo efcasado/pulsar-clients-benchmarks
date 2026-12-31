@@ -58,6 +58,7 @@ The page shows [docs/results.json](docs/results.json), and when each client was 
 by hand.
 
 - After changing one client, measure that client.
+- After adding a scenario, measure that scenario with `--cases`.
 - After changing the settings, a scenario, the machine, or the version of Pulsar or Docker, measure
   everything. `run.py` refuses to mix results of different setups.
 - When a scenario or setting changes, update the text of [docs/index.html](docs/index.html) too.

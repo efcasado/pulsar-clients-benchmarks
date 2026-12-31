@@ -97,7 +97,10 @@ public final class Benchmark {
     warm.await();
     Measurement m = new Measurement();
     done.await();
-    return m.finish();
+    Result result = m.finish();
+    // Send the last acknowledgements, or Pulsar may redeliver their messages while the consumers disconnect.
+    Thread.sleep(2 * c.ack_delay_ms);
+    return result;
   }
 
   static Result produce(List<PulsarClient> clients, Config c) throws Exception {

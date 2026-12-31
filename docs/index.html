@@ -17,7 +17,7 @@
   * { box-sizing: border-box }
   html { scroll-behavior: smooth }
   body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-text-size-adjust: 100% }
-  header, main { max-width: 920px; margin: 0 auto; padding: 0 24px }
+  header, main { max-width: 1040px; margin: 0 auto; padding: 0 24px }
   header { padding-top: 64px }
   main { padding-bottom: 72px }
   h1 { margin: 0 0 16px; font-size: 36px; line-height: 1.2; letter-spacing: -.02em; text-wrap: balance }
@@ -46,11 +46,12 @@
   th:first-child { padding-left: 12px; text-align: left }
   .missing { color: var(--muted) }
   .summary { margin-top: 20px }
-  .summary table { min-width: 860px; table-layout: fixed; border-collapse: separate; border-spacing: 0 }
+  .summary table { min-width: 990px; table-layout: fixed; border-collapse: separate; border-spacing: 0 }
   .summary th, .summary td { padding: 14px 8px }
   .summary tr > :first-child { position: sticky; left: 0; z-index: 1; width: 118px; padding-left: 10px; background: var(--page) }
   .summary .group th { padding: 14px 10px 4px 0; border: 0; background: var(--panel); color: var(--ink); font-size: 12.5px; font-weight: 600; line-height: 1.3; white-space: normal; vertical-align: top }
   .summary .group th:first-child { padding-left: 10px; line-height: 1; background: var(--panel); font-size: 16px }
+  .summary .group th:last-child { width: 136px }
   .summary .setup > :nth-child(n) { padding-top: 0; background: var(--panel) }
   .summary .setup > * { vertical-align: top }
   .summary tbody + tbody .group th { padding-top: 28px }
@@ -100,7 +101,7 @@
   <p>Unless indicated, each client uses one CPU, one producer or consumer, one broker connection and a non-partitioned topic.</p>
   <table class="details" aria-label="Results key">
     <tr><th scope="row">2P / 2C</th><td>Two producers or two consumers</td></tr>
-    <tr><th scope="row">2B</th><td>Two broker connections</td></tr>
+    <tr><th scope="row">2B / 4B</th><td>Two or four broker connections</td></tr>
     <tr><th scope="row">2K</th><td>Two topic partitions</td></tr>
     <tr><th scope="row">×1.7</th><td>70% more throughput than the same client with one producer or consumer on four CPUs</td></tr>
   </table>
@@ -109,14 +110,14 @@
   <p class="note"><strong>CPU per million</strong> measures CPU time spent processing one million messages. <strong>Memory</strong> is the client container’s peak memory use, including the language runtime. <strong>p99</strong> is the 99th percentile of acknowledgement latency. Producers time roughly 1% of messages.</p>
 
   <h2>Scenarios</h2>
-  <p>We measure producers and consumers separately in seven scenarios. The first three use one CPU to show the effects of batching and compression.</p>
+  <p>We measure producers and consumers separately in eight scenarios. The first three use one CPU to show the effects of batching and compression.</p>
   <ul>
     <li><strong>No batching.</strong> Producers send each message individually.</li>
     <li><strong>Batching.</strong> Producers group up to 100 messages per batch.</li>
     <li><strong>Batching with zstd.</strong> Compressing batches saves bandwidth and storage at the cost of CPU time.</li>
   </ul>
   <p>Elixir and Java use zstd level 3. Go uses level 5 because the clients don’t all support the same levels.</p>
-  <p>The other four scenarios measure how throughput scales with four CPUs and compressed batches. We start with one producer or consumer, then try two sharing a connection and two with separate connections. Finally, we try one producer or consumer on a topic with two partitions, each with a connection of its own. Go and Java need a different connection limit to guarantee that. Otherwise, both partitions could end up on the same connection.</p>
+  <p>The other five scenarios measure how throughput scales with four CPUs and compressed batches. We start with one producer or consumer, then try two sharing a connection and two with separate connections. Next, we try one producer or consumer on a topic with two partitions, each with a connection of its own. Finally, we combine two producers or consumers with two partitions and four connections, one for each partition of each of them. Go and Java need a different connection limit to guarantee separate connections. Otherwise, partitions could end up on the same one.</p>
 
   <h3>Producers</h3>
   <p>Ten concurrent senders share the producers. Each sends 100 messages asynchronously and waits for Pulsar to acknowledge all 100 before sending more. Together they send 2 million messages per run.</p>
@@ -162,7 +163,7 @@
     return node;
   };
 
-  const setups = ["scaling-one", "scaling-workers", "scaling-connections", "scaling-partitions"];
+  const setups = ["scaling-one", "scaling-workers", "scaling-connections", "scaling-partitions", "scaling-all"];
   // A column is named after the client's settings. What else a scenario changes goes below.
   const title = ({ batching, compression }, { batch_size }) => [
     batching ? `Batch size ${batch_size}` : "No batching",

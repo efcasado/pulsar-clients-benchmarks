@@ -33,7 +33,11 @@ defmodule Benchmark do
 
     receive do: (:warm -> :ok)
     start = start()
-    receive do: (:done -> finish(start, []))
+    receive do: (:done -> :ok)
+    result = finish(start, [])
+    # Send the last acknowledgements, or Pulsar may redeliver their messages while the consumers disconnect.
+    Process.sleep(2 * c["ack_delay_ms"])
+    result
   end
 
   defp run(%{"operation" => "producer", "size" => size} = c, client) do
