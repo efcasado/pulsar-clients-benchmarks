@@ -17,7 +17,7 @@ import (
 
 type config struct {
 	Operation, Topic, Subscription, Compression string
-	Messages, Warmup, Size, Concurrency         int
+	Messages, Warmup, Size, Senders             int
 	Workers, Connections                        int
 	Batching                                    bool
 	ReceiverQueue                               int  `json:"receiver_queue"`
@@ -26,6 +26,7 @@ type config struct {
 	BatchIndexAck                               bool `json:"batch_index_ack"`
 	BatchSize                                   int  `json:"batch_size"`
 	BatchDelayMS                                int  `json:"batch_delay_ms"`
+	InFlight                                    int  `json:"in_flight"`
 	LatencyEvery                                int  `json:"latency_every"`
 	Properties                                  map[string]string
 }
@@ -82,10 +83,15 @@ func check(err error) {
 func main() {
 	var c config
 	check(json.Unmarshal([]byte(os.Args[1]), &c))
-	// A client opens one connection to the broker.
-	clients := make([]pulsar.Client, c.Connections)
+	// Workers have a client each if there are enough connections. A client opens one connection to the broker.
+	options := pulsar.ClientOptions{URL: "pulsar://pulsar:6650"}
+	if c.Connections > c.Workers {
+		// Partitions take turns with lookups, so two of them could share a connection if there were only two.
+		options.MaxConnectionsPerBroker = 100
+	}
+	clients := make([]pulsar.Client, min(c.Workers, c.Connections))
 	for i := range clients {
-		clients[i] = must(pulsar.NewClient(pulsar.ClientOptions{URL: "pulsar://pulsar:6650"}))
+		clients[i] = must(pulsar.NewClient(options))
 	}
 	run := produce
 	if c.Operation == "consumer" {
@@ -127,7 +133,10 @@ func consume(clients []pulsar.Client, c config) result {
 	<-warm
 	m := start()
 	<-done
-	return m.finish()
+	result := m.finish()
+	// Send the last acknowledgements, or Pulsar may redeliver their messages while the consumers disconnect.
+	time.Sleep(2 * time.Duration(c.AckDelayMS) * time.Millisecond)
+	return result
 }
 
 func produce(clients []pulsar.Client, c config) result {
@@ -135,7 +144,7 @@ func produce(clients []pulsar.Client, c config) result {
 	producers := make([]pulsar.Producer, c.Workers)
 	for i := range producers {
 		producers[i] = must(clients[i%len(clients)].CreateProducer(pulsar.ProducerOptions{
-			Topic: c.Topic, MaxPendingMessages: c.Concurrency, CompressionType: compression[c.Compression],
+			Topic: c.Topic, MaxPendingMessages: c.InFlight, CompressionType: compression[c.Compression],
 			DisableBatching: !c.Batching, BatchingMaxMessages: uint(c.BatchSize),
 			BatchingMaxPublishDelay: time.Duration(c.BatchDelayMS) * time.Millisecond,
 		}))
@@ -145,38 +154,54 @@ func produce(clients []pulsar.Client, c config) result {
 	return sendAll(producers, payloads, c.Messages, c).finish()
 }
 
-// Each of the concurrent senders waits for its message to be acknowledged before sending the next.
+// Each sender sends its share of the messages in flight, waits until all are acknowledged, and starts over.
 func sendAll(producers []pulsar.Producer, payloads []byte, messages int, c config) measurement {
 	m := start()
+	group := c.InFlight / c.Senders
 	done := make(chan []int64)
-	for sender := 0; sender < c.Concurrency; sender++ {
+	for sender := 0; sender < c.Senders; sender++ {
 		go func() {
 			producer := producers[sender%len(producers)]
-			offset := sender * c.Size % len(payloads)
-			payload := payloads[offset : offset+c.Size]
-			key := fmt.Sprintf("customer-%d", sender+1)
+			sends := make([]send, group)
+			for i := range sends {
+				number := sender*group + i
+				offset := number * c.Size % len(payloads)
+				sends[i] = send{key: fmt.Sprintf("customer-%d", number+1),
+					payload: payloads[offset : offset+c.Size], ack: make(chan error, 1)}
+			}
 			var latency []int64
-			ack := make(chan error, 1)
-			for i := 0; i < messages/c.Concurrency; i++ {
-				sampled := (sender+i)%c.LatencyEvery == 0
-				var before time.Time
-				if sampled {
-					before = time.Now()
+			for sent := 0; sent < messages/c.Senders; sent += group {
+				for i := range sends {
+					s := &sends[i]
+					s.sampled = (sender+sent+i)%c.LatencyEvery == 0
+					if s.sampled {
+						s.before = time.Now()
+					}
+					producer.SendAsync(context.Background(),
+						&pulsar.ProducerMessage{Payload: s.payload, Key: s.key, Properties: c.Properties},
+						func(_ pulsar.MessageID, _ *pulsar.ProducerMessage, err error) { s.ack <- err })
 				}
-				// Send flushes the batch it adds to, which would defeat batching.
-				message := &pulsar.ProducerMessage{Payload: payload, Key: key, Properties: c.Properties}
-				producer.SendAsync(context.Background(), message,
-					func(_ pulsar.MessageID, _ *pulsar.ProducerMessage, err error) { ack <- err })
-				check(<-ack)
-				if sampled {
-					latency = append(latency, time.Since(before).Microseconds())
+				for i := range sends {
+					s := &sends[i]
+					check(<-s.ack)
+					if s.sampled {
+						latency = append(latency, time.Since(s.before).Microseconds())
+					}
 				}
 			}
 			done <- latency
 		}()
 	}
-	for sender := 0; sender < c.Concurrency; sender++ {
+	for sender := 0; sender < c.Senders; sender++ {
 		m.latency = append(m.latency, <-done...)
 	}
 	return m
+}
+
+type send struct {
+	key     string
+	payload []byte
+	ack     chan error
+	sampled bool
+	before  time.Time
 }

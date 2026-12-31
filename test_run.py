@@ -35,7 +35,7 @@ class PerSecondTest(unittest.TestCase):
 
 
 class RunsToKeepTest(unittest.TestCase):
-    SETUP = {"pulsar": "5.0.2"}
+    SETUP = {"pulsar": "5.0.2", "cases": {"batched": {"cpus": 1}}}
     RESULTS = SETUP | {"runs": [{"operation": "consumer", "case": "batched", "client": client}
                                 for client in ("elixir", "go")]}
 
@@ -47,7 +47,16 @@ class RunsToKeepTest(unittest.TestCase):
 
     def test_does_not_mix_results_of_different_setups(self):
         with self.assertRaisesRegex(SystemExit, "different pulsar"):
-            self.keep(["elixir"], {"pulsar": "5.1.0"})
+            self.keep(["elixir"], self.SETUP | {"pulsar": "5.1.0"})
+
+    def test_does_not_mix_results_of_a_case_that_changed(self):
+        with self.assertRaisesRegex(SystemExit, "different batched"):
+            self.keep(["elixir"], self.SETUP | {"cases": {"batched": {"cpus": 4}}})
+
+    def test_a_new_case_can_be_measured_on_its_own(self):
+        setup = self.SETUP | {"cases": self.SETUP["cases"] | {"new": {"cpus": 4}}}
+        kept = run.runs_to_keep(self.RESULTS, setup, ["consumer"], ["new"], ["elixir", "go"])
+        self.assertEqual([run["client"] for run in kept], ["elixir", "go"])
 
     def test_drops_clients_that_are_no_longer_measured(self):
         removed = [{"operation": "consumer", "case": "batched", "client": "removed"}]
@@ -56,7 +65,7 @@ class RunsToKeepTest(unittest.TestCase):
         self.assertEqual([run["client"] for run in kept], ["go"])
 
     def test_everything_can_be_measured_in_a_new_setup(self):
-        self.assertEqual(self.keep(["elixir", "go"], {"pulsar": "5.1.0"}), [])
+        self.assertEqual(self.keep(["elixir", "go"], self.SETUP | {"pulsar": "5.1.0"}), [])
 
 
 if __name__ == "__main__":

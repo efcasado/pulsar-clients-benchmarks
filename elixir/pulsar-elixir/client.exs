@@ -52,7 +52,7 @@ defmodule Client do
           batch_size: c["batch_size"],
           flush_interval: c["batch_delay_ms"],
           compression: String.to_existing_atom(c["compression"]),
-          max_pending_messages: c["concurrency"]
+          max_pending_messages: c["in_flight"]
         )
 
       :ok = Pulsar.Producer.await_ready(producer, client: client, timeout: 60_000)
@@ -60,22 +60,31 @@ defmodule Client do
     end
   end
 
-  def send({producer, client}, message) do
-    Pulsar.Producer.send(producer, message.payload,
+  def send_async({producer, client}, message) do
+    Pulsar.Producer.send_async(producer, message.payload,
       client: client,
       partition_key: message.key,
       properties: message.properties
     )
   end
 
-  # A client opens one connection to the broker.
+  def await(ref), do: Pulsar.Producer.await(ref)
+
+  # Workers have a client each if there are enough connections. The partitions of a worker take turns with those
+  # of its client.
   defp start_clients(c) do
-    for n <- 1..c["connections"] do
-      {:ok, _client} = Pulsar.Client.start_link(name: client(n, c), host: "pulsar://pulsar:6650")
+    for n <- 1..clients(c) do
+      {:ok, _client} =
+        Pulsar.Client.start_link(
+          name: client(n, c),
+          host: "pulsar://pulsar:6650",
+          connections_per_broker: div(c["connections"], clients(c))
+        )
     end
   end
 
-  defp client(worker, c), do: :"client_#{rem(worker, c["connections"])}"
+  defp clients(c), do: min(c["workers"], c["connections"])
+  defp client(worker, c), do: :"client_#{rem(worker, clients(c))}"
 end
 
 Benchmark.run(Client)

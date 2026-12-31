@@ -20,33 +20,38 @@ from uuid import UUID
 ROOT = Path(__file__).parent
 CLIENTS = ["elixir", "go", "java"]
 
-# Timing every send slows some clients down far more than others, so senders time one in latency_every.
-# Every message has these properties, and the key of its sender: a single key would leave a partition idle.
+# Each sender sends its share of in_flight, waits until all of it is acknowledged, and starts over.
+# In total that is the default limit of the Go and Elixir clients.
+# Timing every send slows some clients down far more than others, so senders time one in latency_every. It is not a
+# divisor of what they send at once, or they would always time the same positions.
+# Every message has these properties, and one of in_flight keys: a single key would leave a partition idle.
 SETTINGS = {"size": 1024, "receiver_queue": 1000, "ack_group_size": 1000, "ack_delay_ms": 100,
-            "batch_index_ack": False, "batch_size": 100, "batch_delay_ms": 5, "latency_every": 100,
+            "batch_index_ack": False, "batch_size": 100, "batch_delay_ms": 5,
+            "senders": 10, "in_flight": 1000, "latency_every": 101,
             "properties": {"content-type": "application/json", "source": "orders",
                            "trace-id": "4bf92f3577b34da6a3ce929d0e0e4736"}}
 # Which CPUs a client gets. Pulsar has 1 to 4, in docker-compose.yml.
 CPUS = {1: "0", 4: "0,5-7"}
 
 # A worker is a producer or a consumer. Without partitions, the topic is not a partitioned one.
+# With more connections than workers, each partition of a worker gets a connection of its own.
 SINGLE = {"cpus": 1, "workers": 1, "connections": 1, "partitions": 0}
-# A single CPU leaves nothing to run in parallel. The senders are as many in each case, to change one thing at a time.
-SCALING = SINGLE | {"cpus": 4, "batching": True, "compression": "none", "concurrency": 2000,
+# A single CPU leaves nothing to run in parallel.
+SCALING = SINGLE | {"cpus": 4, "batching": True, "compression": "zstd",
                     "producer": 2_000_000, "consumer": 4_000_000}
 # The producer and consumer values are the messages measured in each run. A fifth as many are handled first, as a warmup.
 CASES = {
-    "unbatched": SINGLE | {"batching": False, "compression": "none", "concurrency": 100,
-                           "producer": 400_000, "consumer": 1_000_000},
-    # Enough senders to keep several batches in flight.
-    "batched": SINGLE | {"batching": True, "compression": "none", "concurrency": 1000,
-                         "producer": 1_500_000, "consumer": 4_000_000},
-    "batched-zstd": SINGLE | {"batching": True, "compression": "zstd", "concurrency": 1000,
-                              "producer": 1_500_000, "consumer": 4_000_000},
+    "unbatched": SINGLE | {"batching": False, "compression": "none",
+                           "producer": 2_000_000, "consumer": 1_000_000},
+    "batched": SINGLE | {"batching": True, "compression": "none",
+                         "producer": 2_000_000, "consumer": 4_000_000},
+    "batched-zstd": SINGLE | {"batching": True, "compression": "zstd",
+                              "producer": 2_000_000, "consumer": 4_000_000},
     "scaling-one": SCALING,
     "scaling-workers": SCALING | {"workers": 2},
     "scaling-connections": SCALING | {"workers": 2, "connections": 2},
-    "scaling-partitions": SCALING | {"partitions": 2},
+    "scaling-partitions": SCALING | {"connections": 2, "partitions": 2},
+    "scaling-all": SCALING | {"workers": 2, "connections": 4, "partitions": 2},
 }
 
 
@@ -199,7 +204,10 @@ def runs_to_keep(results, setup, operations, cases, clients):
     """The runs in earlier results that a new measurement does not replace."""
     kept = [run for run in results.get("runs", []) if run["client"] in CLIENTS
             and not (run["operation"] in operations and run["case"] in cases and run["client"] in clients)]
-    changed = [key for key in setup if results.get(key) != setup[key]]
+    changed = [key for key in setup if key != "cases" and results.get(key) != setup[key]]
+    # A new case does not affect the results of the others.
+    changed += sorted(case for case in {run["case"] for run in kept}
+                      if results["cases"].get(case) != setup["cases"].get(case))
     if kept and changed:
         raise SystemExit(f"The other results were measured with different {', '.join(changed)}. "
                          "Run everything, or use --output to write to another file.")
@@ -220,7 +228,7 @@ def run_case(operation, case, clients):
         if operation == "consumer":
             print(f"{case}: filling the topic", flush=True)
             create_topic(config)
-            run_client("filler", config | {"operation": "producer", "concurrency": 1000, "workers": 1, "connections": 1})
+            run_client("filler", config | {"operation": "producer", "workers": 1, "connections": 1})
         for client in clients:
             own = config | ({"subscription": client} if operation == "consumer" else {"topic": client})
             if operation == "producer":
