@@ -116,7 +116,7 @@
     <li><strong>Batching with zstd.</strong> Compressing batches saves bandwidth and storage at the cost of CPU time.</li>
   </ul>
   <p>Elixir and Java use zstd level 3. Go uses level 5 because the clients don’t all support the same levels.</p>
-  <p>The other four scenarios measure how throughput scales with four CPUs and compressed batches. We start with one producer or consumer, then try two sharing a connection and two with separate connections. Finally, we try one producer or consumer on a topic with two partitions.</p>
+  <p>The other four scenarios measure how throughput scales with four CPUs and compressed batches. We start with one producer or consumer, then try two sharing a connection and two with separate connections. Finally, we try one producer or consumer on a topic with two partitions, each with a connection of its own. Go and Java need a different connection limit to guarantee that. Otherwise, both partitions could end up on the same connection.</p>
 
   <h3>Producers</h3>
   <p>Ten concurrent senders share the producers. Each sends 100 messages asynchronously and waits for Pulsar to acknowledge all 100 before sending more. Together they send 2 million messages per run.</p>

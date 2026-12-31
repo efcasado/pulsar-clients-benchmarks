@@ -70,14 +70,21 @@ defmodule Client do
 
   def await(ref), do: Pulsar.Producer.await(ref)
 
-  # A client opens one connection to the broker.
+  # Workers have a client each if there are enough connections. The partitions of a worker take turns with those
+  # of its client.
   defp start_clients(c) do
-    for n <- 1..c["connections"] do
-      {:ok, _client} = Pulsar.Client.start_link(name: client(n, c), host: "pulsar://pulsar:6650")
+    for n <- 1..clients(c) do
+      {:ok, _client} =
+        Pulsar.Client.start_link(
+          name: client(n, c),
+          host: "pulsar://pulsar:6650",
+          connections_per_broker: div(c["connections"], clients(c))
+        )
     end
   end
 
-  defp client(worker, c), do: :"client_#{rem(worker, c["connections"])}"
+  defp clients(c), do: min(c["workers"], c["connections"])
+  defp client(worker, c), do: :"client_#{rem(worker, clients(c))}"
 end
 
 Benchmark.run(Client)

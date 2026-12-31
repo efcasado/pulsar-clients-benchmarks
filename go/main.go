@@ -83,10 +83,15 @@ func check(err error) {
 func main() {
 	var c config
 	check(json.Unmarshal([]byte(os.Args[1]), &c))
-	// A client opens one connection to the broker.
-	clients := make([]pulsar.Client, c.Connections)
+	// Workers have a client each if there are enough connections. A client opens one connection to the broker.
+	options := pulsar.ClientOptions{URL: "pulsar://pulsar:6650"}
+	if c.Connections > c.Workers {
+		// Partitions take turns with lookups, so two of them could share a connection if there were only two.
+		options.MaxConnectionsPerBroker = 100
+	}
+	clients := make([]pulsar.Client, min(c.Workers, c.Connections))
 	for i := range clients {
-		clients[i] = must(pulsar.NewClient(pulsar.ClientOptions{URL: "pulsar://pulsar:6650"}))
+		clients[i] = must(pulsar.NewClient(options))
 	}
 	run := produce
 	if c.Operation == "consumer" {

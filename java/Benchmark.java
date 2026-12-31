@@ -51,10 +51,13 @@ public final class Benchmark {
   public static void main(String[] args) throws Exception {
     Gson json = new Gson();
     Config c = json.fromJson(args[0], Config.class);
-    // A client opens one connection to the broker.
+    // Workers have a client each if there are enough connections. A client opens one connection to the broker.
+    // Partitions choose among several at random, so to get one each they must not share any, which is what 0 means.
+    int connectionsPerBroker = c.connections > c.workers ? 0 : 1;
     List<PulsarClient> clients = new ArrayList<>();
-    for (int i = 0; i < c.connections; i++) {
-      clients.add(PulsarClient.builder().serviceUrl("pulsar://pulsar:6650").build());
+    for (int i = 0; i < Math.min(c.workers, c.connections); i++) {
+      clients.add(PulsarClient.builder().serviceUrl("pulsar://pulsar:6650")
+          .connectionsPerBroker(connectionsPerBroker).build());
     }
     System.out.println(json.toJson(c.operation.equals("consumer") ? consume(clients, c) : produce(clients, c)));
     System.exit(0);

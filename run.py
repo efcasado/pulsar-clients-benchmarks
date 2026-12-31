@@ -34,6 +34,7 @@ SETTINGS = {"size": 1024, "receiver_queue": 1000, "ack_group_size": 1000, "ack_d
 CPUS = {1: "0", 4: "0,5-7"}
 
 # A worker is a producer or a consumer. Without partitions, the topic is not a partitioned one.
+# With more connections than workers, each partition of a worker gets a connection of its own.
 SINGLE = {"cpus": 1, "workers": 1, "connections": 1, "partitions": 0}
 # A single CPU leaves nothing to run in parallel.
 SCALING = SINGLE | {"cpus": 4, "batching": True, "compression": "zstd",
@@ -49,7 +50,7 @@ CASES = {
     "scaling-one": SCALING,
     "scaling-workers": SCALING | {"workers": 2},
     "scaling-connections": SCALING | {"workers": 2, "connections": 2},
-    "scaling-partitions": SCALING | {"partitions": 2},
+    "scaling-partitions": SCALING | {"connections": 2, "partitions": 2},
 }
 
 
