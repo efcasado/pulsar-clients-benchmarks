@@ -1,3 +1,4 @@
+import json
 import unittest
 
 import run
@@ -26,6 +27,14 @@ class SummarizeTest(unittest.TestCase):
     def test_latency_percentiles_do_not_depend_on_the_order_of_samples(self):
         summary = run.summarize(self.RAW | {"latency_us": [20_000] + [9000] * 9 + [1000] * 90}, 100)
         self.assertEqual((summary["p50_ms"], summary["p99_ms"]), (1, 9))
+
+
+class EventsTest(unittest.TestCase):
+    def test_every_event_has_the_size_of_the_scenario(self):
+        for size in {(run.SETTINGS | case)["size"] for case in run.CASES.values()}:
+            events = list(run.events(1000, size))
+            self.assertEqual({len(event) for event in events}, {size})
+            self.assertEqual(len({json.loads(event)["id"] for event in events}), 1000)
 
 
 class PerSecondTest(unittest.TestCase):
