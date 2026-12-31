@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Apache Pulsar client benchmarks</title>
-<meta name="description" content="Throughput, CPU cost, memory use and latency of the Elixir, Go and Java clients for Apache Pulsar, measured with the same configuration.">
+<meta name="description" content="Throughput, CPU cost, memory use and latency of the Elixir, Go and Java clients for Apache Pulsar, measured on a single machine.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M2 3h12v2.5H2zM2 7h8v2.5H2zM2 11h5v2.5H2z' fill='%232f6f8f'/%3E%3C/svg%3E">
 <style>
   :root {
@@ -36,7 +36,10 @@
   .clients span { display: block; color: var(--muted); font-size: 14px }
   .unit { white-space: nowrap }
   .note { color: var(--muted); font-size: 14px }
-  .tag { font-weight: 650; white-space: nowrap }
+  h3 { margin: 16px 0 4px; font-size: 15px }
+  .details { margin-bottom: 16px; white-space: normal }
+  .details th, .details td { text-align: left; vertical-align: top; padding: 6px 10px }
+  .details th { font-weight: 600; background: var(--panel); width: 25% }
   .table { margin: 16px 0 12px; overflow-x: auto; scrollbar-width: thin }
   table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.4; font-variant-numeric: tabular-nums; white-space: nowrap }
   th, td { padding: 12px 12px 12px 20px; border-bottom: 1px solid var(--line); text-align: right; font-weight: 400 }
@@ -81,30 +84,62 @@
 
 <header>
   <h1>Apache Pulsar client benchmarks</h1>
-  <p>These benchmarks compare the Elixir, Go and Java clients for <a href="https://pulsar.apache.org/">Apache Pulsar</a>, not Pulsar itself, so they say little about how much a cluster can handle.</p>
+  <p>How fast can the Elixir, Go and Java clients produce and consume messages in <a href="https://pulsar.apache.org/">Apache Pulsar</a>, and how much CPU and memory do they use?</p>
   <ul class="clients">
-    <li class="elixir"><svg aria-hidden="true"><use href="#icon-elixir"/></svg><div><a href="https://github.com/efcasado/pulsar-elixir">Elixir</a><span>Community client</span></div></li>
+    <li class="elixir"><svg aria-hidden="true"><use href="#icon-elixir"/></svg><div><a href="https://github.com/efcasado/pulsar-elixir">Elixir</a><span>pulsar-elixir</span></div></li>
     <li class="go"><svg aria-hidden="true"><use href="#icon-go"/></svg><div><a href="https://github.com/apache/pulsar-client-go">Go</a><span>Official client</span></div></li>
     <li class="java"><svg aria-hidden="true"><use href="#icon-java"/></svg><div><a href="https://github.com/apache/pulsar/tree/master/pulsar-client">Java</a><span>Official client</span></div></li>
   </ul>
-  <p>Everything runs on one machine, without a real network, and Pulsar acknowledges messages faster than a durable setup would, because it does not write them to its journal. Large differences are meaningful, and small ones may not be.</p>
-  <h2>Methodology</h2>
-  <p>All clients do the same work with the same settings. Pulsar 5.0.2 runs in standalone mode, which is one broker, with four CPUs and <span class="unit">6 GiB</span> of memory, in Docker Desktop on an Apple M1 Pro with 10 cores and <span class="unit">32 GiB</span>. Clients run one at a time, with <span class="unit">2 GiB</span> of memory and a CPU of their own, or four when scaling out. Messages are JSON events of <span class="unit">1 KiB</span>, each with a key and three properties. A batch has up to 100 of them, and is sent after <span class="unit">5 ms</span> at the latest. Flow control is set to 1000, 500, 500: a consumer starts with permits for 1,000 messages and, when 500 are left, asks for 500 more. Producers have up to 1,000 messages waiting to be acknowledged. Every scenario is measured three times, each with a new Pulsar and after a warmup, and the table shows the median.</p>
-  <p>Everything else is left at the client’s default. Those defaults can differ, and affect the results. The programs for <a href="https://github.com/efcasado/pulsar-clients-benchmarks/tree/main/elixir">Elixir</a>, <a href="https://github.com/efcasado/pulsar-clients-benchmarks/blob/main/go/main.go">Go</a> and <a href="https://github.com/efcasado/pulsar-clients-benchmarks/blob/main/java/Benchmark.java">Java</a> are short and open to review. If one of them does not do its client justice, please <a href="https://github.com/efcasado/pulsar-clients-benchmarks/issues">open an issue</a>. Other clients for Elixir and Erlang are not measured.</p>
-  <h2>Scenarios</h2>
-  <p>Producers and consumers are each measured in seven scenarios. The first three give the client one CPU: single messages, as commands and notifications that cannot wait are sent; batches, which suit steady streams such as clicks, logs or sensor readings; and batches compressed with zstd, which saves network traffic and storage but takes CPU time. Go compresses at level 5, and Elixir and Java at level 3, because Java offers only that level and Go does not offer it.</p>
-  <p>The other four show what helps when one producer or consumer is not enough. The client gets four CPUs, and then a second producer or consumer (<span class="tag">2P</span> or <span class="tag">2C</span>), a second connection to the broker for it (<span class="tag">2B</span>), or a second partition instead (<span class="tag">2K</span>). Their batches are compressed too.</p>
-  <p>Ten senders share the producers. Each sends 100 messages without waiting, then waits until Pulsar has acknowledged all of them before it sends the next 100. A run has 2 million messages. Consumers work through a topic that is already full, as applications do after downtime, with 1 million single messages or 4 million in batches. They read the payload and properties of every message, and send acknowledgements together, up to 1,000 at a time or after <span class="unit">100 ms</span>. Two consumers share one subscription, so each message goes to one of them.</p>
+  <p>Everything runs on one machine, and Pulsar skips writing message data to the journal. This reduces network and storage overhead, so these results tell us little about the capacity of a production cluster.</p>
 </header>
 
 <main>
   <h2>Results</h2>
-  <p>Messages per second in every scenario, and what they cost. The fastest client is highlighted, together with any other whose runs overlap with its own, as they are too close to tell apart.</p>
-  <p>Each column is named after the client’s settings: the most messages in a batch, and compression if it uses it. For consumers, the batches and their compression are those of the messages that they read.</p>
-  <p>Unless the line below the name says otherwise, there is one producer (<span class="tag">1P</span>) or one consumer (<span class="tag">1C</span>), one connection to the broker (<span class="tag">1B</span>), a topic with one partition (<span class="tag">1K</span>), and one CPU for the client. With four CPUs, a figure such as ×1.7 compares the result with that of the same client’s one producer or consumer. A client gains only if what was added had been its limit, so ×1.0 can also mean that Pulsar was.</p>
+  <p>The table shows median throughput in messages per second across three runs. We highlight the fastest client in each scenario and any others whose throughput ranges overlap with its own.</p>
+  <p>Column headings show the maximum batch size and compression algorithm. For consumers, these describe the messages they read.</p>
+  <p>Unless indicated, each client uses one CPU, one producer or consumer, one broker connection and a non-partitioned topic.</p>
+  <table class="details" aria-label="Results key">
+    <tr><th scope="row">2P / 2C</th><td>Two producers or two consumers</td></tr>
+    <tr><th scope="row">2B</th><td>Two broker connections</td></tr>
+    <tr><th scope="row">2K</th><td>Two topic partitions</td></tr>
+    <tr><th scope="row">×1.7</th><td>70% more throughput than the same client with one producer or consumer on four CPUs</td></tr>
+  </table>
   <div id="summary"></div>
 
-  <p class="note">CPU per million is the CPU time spent on a million messages. Memory is the most that the client’s container used, including the language runtime. p99 is the time within which 99% of messages were acknowledged, with about one in 100 timed.</p>
+  <p class="note"><strong>CPU per million</strong> measures CPU time spent processing one million messages. <strong>Memory</strong> is the client container’s peak memory use, including the language runtime. <strong>p99</strong> is the 99th percentile of acknowledgement latency. Producers time roughly 1% of messages.</p>
+
+  <h2>Scenarios</h2>
+  <p>We measure producers and consumers separately in seven scenarios. The first three use one CPU to show the effects of batching and compression.</p>
+  <ul>
+    <li><strong>No batching.</strong> Producers send each message individually.</li>
+    <li><strong>Batching.</strong> Producers group up to 100 messages per batch.</li>
+    <li><strong>Batching with zstd.</strong> Compressing batches saves bandwidth and storage at the cost of CPU time.</li>
+  </ul>
+  <p>Elixir and Java use zstd level 3. Go uses level 5 because the clients don’t all support the same levels.</p>
+  <p>The other four scenarios measure how throughput scales with four CPUs and compressed batches. We start with one producer or consumer, then try two sharing a connection and two with separate connections. Finally, we try one producer or consumer on a topic with two partitions.</p>
+
+  <h3>Producers</h3>
+  <p>Ten concurrent senders share the producers. Each sends 100 messages asynchronously and waits for Pulsar to acknowledge all 100 before sending more. Together they send 2 million messages per run.</p>
+
+  <h3>Consumers</h3>
+  <p>Consumers work through a backlog, much as they would after an outage. Each run covers 1 million messages without batching or 4 million with batching.</p>
+  <p>Consumers read each message’s payload and properties. They send acknowledgements in groups of up to 1,000 or every <span class="unit">100 ms</span>, whichever comes first. When two consumers share a subscription, each message goes to just one of them.</p>
+
+  <h2>Methodology</h2>
+  <p>We repeat each scenario three times. For each repetition, we start a fresh Pulsar instance and run the clients one at a time. Each client warms up before measurement.</p>
+  <table class="details" aria-label="Benchmark configuration">
+    <tr><th scope="row">Host</th><td>Apple M1 Pro, 10 cores, 32 GiB RAM</td></tr>
+    <tr><th scope="row">Environment</th><td>Docker Desktop</td></tr>
+    <tr><th scope="row">Apache Pulsar</th><td>5.0.2, standalone, 4 CPUs, 6 GiB RAM</td></tr>
+    <tr><th scope="row">Client</th><td>1 or 4 CPUs, 2 GiB RAM</td></tr>
+    <tr><th scope="row">Messages</th><td>1 KiB JSON events with a key and three properties</td></tr>
+    <tr><th scope="row">Batching</th><td>Up to 100 messages or 5 ms, whichever comes first</td></tr>
+    <tr><th scope="row">Producer</th><td>Up to 1,000 unacknowledged messages</td></tr>
+    <tr><th scope="row">Consumer</th><td>Starts with 1,000 permits and requests 500 more when 500 remain</td></tr>
+  </table>
+  <p>We use each client’s defaults for all other settings. These can differ and may affect the results.</p>
+  <p>You can review the benchmark code for <a href="https://github.com/efcasado/pulsar-clients-benchmarks/tree/main/elixir">Elixir</a>, <a href="https://github.com/efcasado/pulsar-clients-benchmarks/blob/main/go/main.go">Go</a> and <a href="https://github.com/efcasado/pulsar-clients-benchmarks/blob/main/java/Benchmark.java">Java</a>. If you spot a way to make the comparison fairer, please <a href="https://github.com/efcasado/pulsar-clients-benchmarks/issues">open an issue</a>.</p>
+
   <p class="note"><span id="about"></span> <a href="https://github.com/efcasado/pulsar-clients-benchmarks">Source and instructions</a> · <a href="results.json">Raw results</a></p>
 </main>
 
