@@ -99,9 +99,9 @@
   <h2>Results</h2>
   <p>The table shows median throughput in messages per second across three runs. We highlight the fastest client in each scenario and any others whose throughput ranges overlap with its own.</p>
   <p>Column headings show the maximum batch size and compression algorithm. For consumers, these describe the messages they read.</p>
-  <p>Unless indicated, messages are 1 KiB, and each client uses one CPU, one producer or consumer, one broker connection and a non-partitioned topic.</p>
+  <p>Unless indicated, each client uses one CPU, one producer or consumer, one broker connection and a non-partitioned topic.</p>
   <table class="details" aria-label="Results key">
-    <tr><th scope="row">100 B</th><td>Messages of 100 bytes</td></tr>
+    <tr><th scope="row">1 KB / 100 B</th><td>Messages of 1,024 or 100 bytes</td></tr>
     <tr><th scope="row">2P / 2C</th><td>Two producers or two consumers</td></tr>
     <tr><th scope="row">2B / 4B</th><td>Two or four broker connections</td></tr>
     <tr><th scope="row">2K</th><td>Two topic partitions</td></tr>
@@ -112,15 +112,15 @@
   <p class="note"><strong>CPU per million</strong> measures CPU time spent processing one million messages. <strong>Memory</strong> is the client container’s peak memory use, including the language runtime. <strong>p99</strong> is the 99th percentile of acknowledgement latency. Producers time roughly 1% of messages.</p>
 
   <h2>Scenarios</h2>
-  <p>We measure producers and consumers separately in 11 scenarios. The first three use one CPU to show the effects of batching and compression.</p>
+  <p>We measure producers and consumers separately in 11 scenarios. The first six use one CPU to show the effects of batching and compression, each with messages of 1 KB and of 100 bytes.</p>
   <ul>
     <li><strong>No batching.</strong> Producers send each message individually.</li>
     <li><strong>Batching.</strong> Producers group up to 100 messages per batch.</li>
     <li><strong>Batching with zstd.</strong> Compressing batches saves bandwidth and storage at the cost of CPU time.</li>
   </ul>
   <p>Elixir and Java use zstd level 3. Go uses level 5 because the clients don’t all support the same levels.</p>
-  <p>The next three repeat them with messages of 100 bytes instead of 1 KiB. With so little data in each message, the work that a client does for every message counts most. The key and properties stay the same and take up about as much space as the message itself.</p>
-  <p>The other five scenarios measure how throughput scales with four CPUs and compressed batches. We start with one producer or consumer, then try two sharing a connection and two with separate connections. Next, we try one producer or consumer on a topic with two partitions, each with a connection of its own. Finally, we combine two producers or consumers with two partitions and four connections, one for each partition of each of them. Go and Java need a different connection limit to guarantee separate connections. Otherwise, partitions could end up on the same one.</p>
+  <p>With only 100 bytes in each message, the work that a client does for every message counts most. The key and properties stay the same and take up about as much space as the message itself.</p>
+  <p>The other five scenarios measure how throughput scales with four CPUs and compressed batches of 1 KB messages. We start with one producer or consumer, then try two sharing a connection and two with separate connections. Next, we try one producer or consumer on a topic with two partitions, each with a connection of its own. Finally, we combine two producers or consumers with two partitions and four connections, one for each partition of each of them. Go and Java need a different connection limit to guarantee separate connections. Otherwise, partitions could end up on the same one.</p>
 
   <h3>Producers</h3>
   <p>Ten concurrent senders share the producers. Each sends 100 messages asynchronously and waits for Pulsar to acknowledge all 100 before sending more. Together they send 2 million messages per run, or 4 million of 100 bytes.</p>
@@ -136,7 +136,7 @@
     <tr><th scope="row">Environment</th><td>Docker Desktop</td></tr>
     <tr><th scope="row">Apache Pulsar</th><td>5.0.2, standalone, 4 CPUs, 6 GiB RAM</td></tr>
     <tr><th scope="row">Client</th><td>1 or 4 CPUs, 2 GiB RAM</td></tr>
-    <tr><th scope="row">Messages</th><td>JSON events of 1 KiB or 100 bytes, with a key and three properties</td></tr>
+    <tr><th scope="row">Messages</th><td>JSON events of 1 KB or 100 bytes, with a key and three properties</td></tr>
     <tr><th scope="row">Batching</th><td>Up to 100 messages or 5 ms, whichever comes first</td></tr>
     <tr><th scope="row">Producer</th><td>Up to 1,000 unacknowledged messages</td></tr>
     <tr><th scope="row">Consumer</th><td>Starts with 1,000 permits and requests 500 more when 500 remain</td></tr>
@@ -167,18 +167,22 @@
   };
 
   const setups = ["scaling-one", "scaling-workers", "scaling-connections", "scaling-partitions", "scaling-all"];
-  // A column is named after the client's settings. What else a scenario changes goes below.
+  // A column is named after the client's settings. The message size and what else a scenario changes go below.
   const title = ({ batching, compression }, { batch_size }) => [
     batching ? `Batch size ${batch_size}` : "No batching",
     compression !== "none" && compression,
   ].filter(Boolean).join(", ");
-  const changes = (operation, { size, workers, connections, partitions, cpus }) => [
-    size && `${size} B`,
+  const bytes = size => size < 1024 ? `${size} B` : `${size / 1024} KB`;
+  const changes = (operation, { workers, connections, partitions, cpus }) => [
     workers > 1 && `${workers}${operation === "producer" ? "P" : "C"}`,
     connections > 1 && `${connections}B`,
     partitions > 1 && `${partitions}K`,
     cpus > 1 && `${cpus} CPUs`,
   ].filter(Boolean).join(" · ");
+
+  // Scenarios that differ only in the message size go side by side.
+  const ordered = cases => [...Map.groupBy(Object.entries(cases), ([, { batching, compression, cpus }]) =>
+    [batching, compression, cpus].join()).values()].flat();
 
   // The fastest client of a test, and those whose runs overlap with its own.
   function fastest(runs) {
@@ -193,7 +197,7 @@
     const groups = Object.entries({ producer: "Producers", consumer: "Consumers" }).map(([operation, group]) => {
       const measured = runs.filter(run => run.operation === operation);
       const shown = columns.filter(([, field]) => measured.some(run => field in run));
-      const tests = Object.entries(cases).map(([name, test]) => {
+      const tests = ordered(cases).map(([name, test]) => {
         const own = measured.filter(run => run.case === name);
         return { name, own, test, best: fastest(own) };
       });
@@ -217,7 +221,7 @@
           element("th", { scope: "col" }, group),
           ...tests.map(({ name, test }) => element("th", { scope: "col", className: setups.indexOf(name) > 0 ? "scaled" : "" }, title(test, settings)))),
         element("tr", { className: "setup" }, element("td"),
-          ...tests.map(({ test }) => cell([changes(operation, test)]))),
+          ...tests.map(({ test }) => cell([bytes(test.size ?? settings.size), changes(operation, test)]))),
         ...rows);
     });
     return element("div", { className: "table summary" }, element("table", {}, ...groups));
