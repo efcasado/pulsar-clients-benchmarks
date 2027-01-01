@@ -42,6 +42,27 @@ services:
       dockerfile: pulsar-elixir/Dockerfile
       args: [PULSAR_ELIXIR]
 
+  pulsar_ex:
+    <<: *client
+    build:
+      context: elixir
+      dockerfile: pulsar_ex/Dockerfile
+      args: [PULSAR_EX]
+
+  erlang:
+    <<: *client
+    build:
+      context: elixir
+      dockerfile: pulsar-client-erl/Dockerfile
+      args: [PULSAR_CLIENT_ERL]
+
+  stargate:
+    <<: *client
+    build:
+      context: elixir
+      dockerfile: stargate/Dockerfile
+      args: [STARGATE]
+
   go:
     <<: *client
     build:

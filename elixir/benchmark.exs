@@ -7,6 +7,9 @@ defmodule Benchmark do
     * `produce(config)` starts the producers, and returns one or more to share the senders among
     * `send_async(producer, message)` sends a payload with a key and properties, and returns a reference
     * `await(reference)` waits for the acknowledgement
+
+  In the scenarios for all clients of the BEAM, each sender has one message in flight. There, `send_async` can wait for
+  the acknowledgement itself, and `await` return at once.
   """
 
   def run(client) do

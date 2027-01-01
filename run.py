@@ -18,14 +18,19 @@ from urllib.request import Request, urlopen
 from uuid import UUID
 
 ROOT = Path(__file__).parent
-CLIENTS = ["elixir", "go", "java"]
+MAIN_CLIENTS = ["elixir", "go", "java"]
+# Clients for the BEAM, the virtual machine of Elixir and Erlang, with scenarios of their own.
+BEAM_CLIENTS = ["elixir", "pulsar_ex", "erlang", "stargate"]
+CLIENTS = list(dict.fromkeys(MAIN_CLIENTS + BEAM_CLIENTS))
 
 # Each sender sends its share of in_flight, waits until all of it is acknowledged, and starts over.
 # In total that is the default limit of the Go and Elixir clients.
 # Timing every send slows some clients down far more than others, so senders time one in latency_every. It is not a
 # divisor of what they send at once, or they would always time the same positions.
 # Every message has these properties, and one of in_flight keys: a single key would leave a partition idle.
-SETTINGS = {"size": 1024, "receiver_queue": 1000, "ack_group_size": 1000, "ack_delay_ms": 100,
+# Pulsar pauses a consumer with 50,000 messages to acknowledge. With a delay of 100 ms, the default of the main clients,
+# that would limit a consumer to about 500,000 messages per second.
+SETTINGS = {"size": 1024, "receiver_queue": 1000, "ack_group_size": 1000, "ack_delay_ms": 10,
             "batch_index_ack": False, "batch_size": 100, "batch_delay_ms": 5,
             "senders": 10, "in_flight": 1000, "latency_every": 101,
             "properties": {"content-type": "application/json", "source": "orders",
@@ -41,6 +46,9 @@ SMALL = SINGLE | {"size": 100, "producer": 4_000_000}
 # A single CPU leaves nothing to run in parallel.
 SCALING = SINGLE | {"cpus": 4, "batching": True, "compression": "zstd",
                     "producer": 2_000_000, "consumer": 4_000_000}
+# What all clients for the BEAM can do: not all of them have properties, or a way to send without waiting.
+# The slowest one handles about 10,000 messages per second, so there are fewer messages.
+BEAM = SINGLE | {"clients": BEAM_CLIENTS, "compression": "none", "properties": {}, "senders": SETTINGS["in_flight"]}
 # The producer and consumer values are the messages measured in each run. A fifth as many are handled first, as a warmup.
 CASES = {
     "unbatched": SINGLE | {"batching": False, "compression": "none",
@@ -57,6 +65,10 @@ CASES = {
     "scaling-connections": SCALING | {"workers": 2, "connections": 2},
     "scaling-partitions": SCALING | {"connections": 2, "partitions": 2},
     "scaling-all": SCALING | {"workers": 2, "connections": 4, "partitions": 2},
+    "beam-unbatched": BEAM | {"batching": False, "producer": 500_000, "consumer": 500_000},
+    "beam-small-unbatched": BEAM | {"size": 100, "batching": False, "producer": 500_000, "consumer": 500_000},
+    "beam-batched": BEAM | {"batching": True, "producer": 1_000_000, "consumer": 2_000_000},
+    "beam-small-batched": BEAM | {"size": 100, "batching": True, "producer": 1_000_000, "consumer": 2_000_000},
 }
 
 
@@ -213,18 +225,25 @@ def runs_to_keep(results, setup, operations, cases, clients):
             and not (run["operation"] in operations and run["case"] in cases and run["client"] in clients)]
     changed = [key for key in setup if key != "cases" and results.get(key) != setup[key]]
     # A new case does not affect the results of the others.
-    changed += sorted(case for case in {run["case"] for run in kept}
-                      if results["cases"].get(case) != setup["cases"].get(case))
+    # Neither does a new client.
+    def settings(source, case):
+        return {key: value for key, value in source["cases"].get(case, {}).items() if key != "clients"}
+
+    changed += sorted(case for case in {run["case"] for run in kept} if settings(results, case) != settings(setup, case))
     if kept and changed:
         raise SystemExit(f"The other results were measured with different {', '.join(changed)}. "
                          "Run everything, or use --output to write to another file.")
     return kept
 
 
+def clients_of(case, clients):
+    return [client for client in clients if client in CASES[case].get("clients", MAIN_CLIENTS)]
+
+
 def run_case(operation, case, clients):
     settings = CASES[case]
     messages = settings[operation]
-    config = SETTINGS | {key: value for key, value in settings.items() if key not in ("producer", "consumer")}
+    config = SETTINGS | {key: value for key, value in settings.items() if key not in ("producer", "consumer", "clients")}
     config |= {"operation": operation, "topic": "drain", "messages": messages, "warmup": messages // 5}
 
     # A new broker each time, so that data does not accumulate from one repetition to the next.
@@ -236,7 +255,8 @@ def run_case(operation, case, clients):
         if operation == "consumer":
             print(f"{case}: filling the topic", flush=True)
             create_topic(config)
-            run_client("filler", config | {"operation": "producer", "workers": 1, "connections": 1})
+            run_client("filler", config | {"operation": "producer", "workers": 1, "connections": 1,
+                                           "senders": SETTINGS["senders"]})
         for client in clients:
             own = config | ({"subscription": client} if operation == "consumer" else {"topic": client})
             if operation == "producer":
@@ -281,9 +301,10 @@ def main():
     runs = []
     for operation in operations:
         for case in args.cases:
-            for repetition in range(args.repetitions):
-                first = repetition % len(args.clients)
-                runs += run_case(operation, case, args.clients[first:] + args.clients[:first])
+            clients = clients_of(case, args.clients)
+            for repetition in range(args.repetitions if clients else 0):
+                first = repetition % len(clients)
+                runs += run_case(operation, case, clients[first:] + clients[:first])
     date = datetime.now(timezone.utc).date().isoformat()
     for run in runs:
         run["date"] = date

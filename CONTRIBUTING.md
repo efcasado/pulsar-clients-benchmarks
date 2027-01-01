@@ -38,13 +38,16 @@ its measurements as JSON.
   of them are acknowledged, and starts over. Messages have one of many keys, and all have the same properties.
 - **Consumers.** The default version of the Go client fills a topic. Each client then reads it from the start
   through a subscription of its own, reads the payload and properties of every message, and acknowledges it.
+- **Other Elixir and Erlang clients.** They only run the `beam-` scenarios, which need nothing that one of them
+  lacks. The results page lists what each supports.
 - **Measuring.** A client does as little of it as possible, because that takes CPU time too. Pulsar counts a
   producer's messages, and each sender times about one in 100. A consumer reports when it has handled the last.
 
 ## Client versions
 
-Clients are released versions from Hex, the Go module proxy and Maven Central, with the dependencies that each
-version asks for. The default is in each client's Dockerfile, and the README shows how to
+Clients are released versions from Hex, the Go module proxy and Maven Central, or a Git tag for pulsar-client-erl,
+with the dependencies that each version asks for. pulsar-client-erl and stargate only build with some of theirs
+replaced, in their `mix.exs`. The default is in each client's Dockerfile, and the README shows how to
 [compare it with another](README.md#comparing-two-versions-of-a-client).
 
 To publish a new version, change the default and measure only that client, for example:
@@ -71,7 +74,7 @@ by hand.
    [go/main.go](go/main.go), or [elixir/pulsar-elixir](elixir/pulsar-elixir) for Elixir and Erlang.
 2. Use the same queue sizes, batching and acknowledgement settings as the others, and leave everything else at
    its default. Say so on the page when a client needs an exception.
-3. Add it to `docker-compose.yml`, to `CLIENTS` in `run.py`, and to `docs/index.html`: the list of
+3. Add it to `docker-compose.yml`, to `MAIN_CLIENTS` or `BEAM_CLIENTS` in `run.py`, and to `docs/index.html`: the list of
    clients, `names`, a color, and an icon from [Simple Icons](https://simpleicons.org).
 
 ## Pull requests

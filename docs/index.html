@@ -9,6 +9,7 @@
   :root {
     --page: #fff; --panel: #f6f8f9; --ink: #1b1f24; --muted: #5d666f; --line: #e1e5e8; --accent: #2f6f8f;
     --elixir: #8847b9; --go: #00add8; --java: #b07219;
+    --pulsar_ex: #c2557a; --erlang: #a90533; --stargate: #4f7f3a;
     color-scheme: light dark;
   }
   @media (prefers-color-scheme: dark) {
@@ -29,6 +30,9 @@
   .elixir { --client: var(--elixir) }
   .go { --client: var(--go) }
   .java { --client: var(--java) }
+  .pulsar_ex { --client: var(--pulsar_ex) }
+  .erlang { --client: var(--erlang) }
+  .stargate { --client: var(--stargate) }
   .clients { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 28px 0 20px; padding: 0; list-style: none }
   .clients li { display: flex; align-items: center; gap: 14px; margin: 0; padding: 16px 18px; border: 1px solid var(--line); border-top: 3px solid var(--client); border-radius: 4px; line-height: 1.4 }
   .clients svg { flex: none; width: 34px; height: 34px; fill: var(--client) }
@@ -64,6 +68,9 @@
   .summary .best small { color: color-mix(in srgb, var(--ink) 75%, var(--page)) }
   .summary .setup small { font-size: 11.5px }
   .summary .gain { display: inline; margin-right: 4px; font-size: 11.5px; font-weight: 400 }
+  #beam table { min-width: 680px }
+  #beam .summary tr > :first-child { width: 150px }
+  #beam .summary .group th:last-child { width: auto }
   @media (max-width: 640px) {
     header { padding-top: 40px }
     h1 { font-size: 29px }
@@ -127,7 +134,8 @@
 
   <h3>Consumers</h3>
   <p>Consumers work through a backlog, much as they would after an outage. Each run covers 1 million messages without batching or 4 million with batching, and twice as many of 100 bytes.</p>
-  <p>Consumers read each message’s payload and properties. They send acknowledgements in groups of up to 1,000 or every <span class="unit">100 ms</span>, whichever comes first. When two consumers share a subscription, each message goes to just one of them.</p>
+  <p>Consumers read each message’s payload and properties. They send acknowledgements in groups of up to 1,000 or every <span class="unit">10 ms</span>, whichever comes first. When two consumers share a subscription, each message goes to just one of them.</p>
+  <p>The default of the three clients is <span class="unit">100 ms</span>. Pulsar pauses a consumer that has 50,000 messages to acknowledge, so waiting that long would limit it to about 500,000 messages per second. With batches of 100-byte messages, the Elixir client would reach that limit.</p>
 
   <h2>Methodology</h2>
   <p>We repeat each scenario three times. For each repetition, we start a fresh Pulsar instance and run the clients one at a time. Each client warms up before measurement.</p>
@@ -144,11 +152,52 @@
   <p>We use each client’s defaults for all other settings. These can differ and may affect the results.</p>
   <p>You can review the benchmark code for <a href="https://github.com/efcasado/pulsar-clients-benchmarks/tree/main/elixir">Elixir</a>, <a href="https://github.com/efcasado/pulsar-clients-benchmarks/blob/main/go/main.go">Go</a> and <a href="https://github.com/efcasado/pulsar-clients-benchmarks/blob/main/java/Benchmark.java">Java</a>. If you spot a way to make the comparison fairer, please <a href="https://github.com/efcasado/pulsar-clients-benchmarks/issues">open an issue</a>.</p>
 
+  <h2>Other Elixir and Erlang clients</h2>
+  <p>pulsar-elixir isn’t the only client for Elixir and Erlang. The others don’t support everything that the scenarios above need, so we compare them separately, in simpler scenarios that all four can run.</p>
+  <div class="table">
+    <table class="details features" aria-label="What the other clients support">
+      <tr><td></td><th scope="col"><a href="https://github.com/blueshift-labs/pulsar_ex">pulsar_ex</a></th><th scope="col"><a href="https://github.com/emqx/pulsar-client-erl">pulsar-client-erl</a></th><th scope="col"><a href="https://github.com/jeffgrunewald/stargate">stargate</a></th></tr>
+      <tr><th scope="row">Version</th><td data-version="pulsar_ex"></td><td data-version="erlang"></td><td data-version="stargate"></td></tr>
+      <tr><th scope="row">Language</th><td>Elixir</td><td>Erlang</td><td>Elixir</td></tr>
+      <tr><th scope="row">Protocol</th><td>Binary</td><td>Binary</td><td>WebSocket</td></tr>
+      <tr><th scope="row">Message keys</th><td>Yes</td><td>Only when producing</td><td>Yes</td></tr>
+      <tr><th scope="row">Message properties</th><td>Yes</td><td>No</td><td>Yes</td></tr>
+      <tr><th scope="row">zstd compression</th><td>No</td><td>No</td><td>Only when consuming</td></tr>
+      <tr><th scope="row">Checksum verification</th><td>Yes</td><td>No</td><td>By Pulsar</td></tr>
+      <tr><th scope="row">Asynchronous sending</th><td>No</td><td>Yes</td><td>Yes</td></tr>
+      <tr><th scope="row">Shared connections</th><td>Yes</td><td>No</td><td>No</td></tr>
+      <tr><th scope="row">Last release</th><td>August 2026</td><td>September 2026</td><td>October 2022</td></tr>
+    </table>
+  </div>
+  <p>pulsar-client-erl also fails to read most messages whose metadata takes up 128 bytes or more. With a key and three properties, the metadata of our unbatched messages takes up 141 bytes, so its consumer crashed on the first one and kept reconnecting.</p>
+  <p>We left out <a href="https://hex.pm/packages/pulserl">pulserl</a>, which had its last release in 2020.</p>
+
+  <h3>Scenarios</h3>
+  <p>Messages have a key but no properties, and they aren’t compressed. Producers have 1,000 concurrent senders. Each sends one message and waits for Pulsar to acknowledge it before sending the next. Each run covers 500,000 messages without batching. With batching, it covers 1 million for producers and 2 million for consumers.</p>
+  <p>Everything else is the same as above, but these results can’t be compared with those of the Go and Java clients.</p>
+  <div id="beam"></div>
+
+  <h3>Differences between the clients</h3>
+  <ul>
+    <li><strong>pulsar_ex</strong> waits up to <span class="unit">10 ms</span> to fill a batch, the shortest it allows, and often sends batches that are only partly full. Its consumer checks for messages at intervals. We set them to <span class="unit">10 ms</span>, also the shortest, instead of the default of <span class="unit">50 ms</span>. It sends acknowledgements once per second, and Pulsar pauses a consumer that has 50,000 messages to acknowledge, so it can’t read much more than that per second. It runs on Elixir 1.15 and Erlang/OTP 26, the newest versions it supports, while the others run on Elixir 1.20 and Erlang/OTP 29.</li>
+    <li><strong>pulsar-client-erl</strong> sends the messages that are waiting, up to 100 at once, without a delay to collect more. Its consumer acknowledges each batch right away. When reading full batches, it requests 700 more messages when 300 remain.
+      <br>Its consumer also does less for each message than that of pulsar-elixir:
+      <ul>
+        <li>It doesn’t verify checksums, so it can’t detect corrupted messages. It uses an old version of Pulsar’s protocol, for which Pulsar leaves them out.</li>
+        <li>It passes each batch to the application as a list of payloads, without their keys or properties, instead of one message at a time. The application can only acknowledge the batch as a whole. How producers batch their messages, a detail of the protocol, therefore affects the code of the application.</li>
+      </ul></li>
+    <li><strong>stargate</strong> uses Pulsar’s WebSocket API. Pulsar itself fills the batches and groups the acknowledgements, so that work isn’t part of the client’s CPU time.</li>
+  </ul>
+  <p>pulsar-elixir and pulsar-client-erl are about equal when they read batches of 100-byte messages: the difference is smaller than that between runs. With 1 KB messages, pulsar-client-erl is ahead. In separate tests, requesting messages like it does, or not verifying checksums, made little difference to pulsar-elixir. We don’t know what explains the rest.</p>
+  <p>pulsar-client-erl and stargate don’t build on these versions of Elixir and Erlang/OTP as released. We replaced some of their dependencies with other versions.</p>
+  <p class="note" id="beam-about"></p>
+
   <p class="note"><span id="about"></span> <a href="https://github.com/efcasado/pulsar-clients-benchmarks">Source and instructions</a> · <a href="results.json">Raw results</a></p>
 </main>
 
 <script type="module">
   const names = { elixir: "Elixir", go: "Go", java: "Java" };
+  const beamNames = { elixir: "pulsar-elixir", pulsar_ex: "pulsar_ex", erlang: "pulsar-client-erl", stargate: "stargate" };
   const number = (value, digits = 0) => value.toLocaleString("en", { minimumFractionDigits: digits, maximumFractionDigits: digits });
   const columns = [
     ["CPU per million", "cpu_seconds_per_million", value => `${number(value, 1)} s`],
@@ -192,7 +241,7 @@
     return clients.filter(({ rates }) => Math.max(...rates) >= Math.min(...clients[0].rates)).map(({ client }) => client);
   }
 
-  function summary({ runs, settings, cases }) {
+  function summary({ runs, settings, cases }, names) {
     const cell = lines => element("td", {}, ...lines.map(line => element("small", {}, line)));
     const groups = Object.entries({ producer: "Producers", consumer: "Consumers" }).map(([operation, group]) => {
       const measured = runs.filter(run => run.operation === operation);
@@ -228,7 +277,7 @@
   }
 
   // Clients can be measured again one at a time.
-  function measured(runs) {
+  function measured(runs, names) {
     const list = new Intl.ListFormat("en");
     const dates = Map.groupBy(Object.keys(names), client =>
       runs.filter(run => run.client === client).map(run => run.date).sort().at(-1));
@@ -240,13 +289,23 @@
   const about = document.querySelector("#about");
   try {
     const results = await (await fetch("results.json")).json();
-    const { runs, cases } = results;
-    about.textContent = measured(runs);
-    document.querySelector("#summary").append(summary(results));
+    // Scenarios for particular clients have a table of their own.
+    const only = own => {
+      const cases = Object.fromEntries(Object.entries(results.cases).filter(([, test]) => own === "clients" in test));
+      return { ...results, cases, runs: results.runs.filter(run => run.case in cases) };
+    };
+    const [main, beam] = [only(false), only(true)];
+    const { runs } = main;
+    about.textContent = measured(runs, names);
+    document.querySelector("#summary").append(summary(main, names));
+    document.querySelector("#beam").append(summary(beam, beamNames));
+    document.querySelector("#beam-about").textContent = measured(beam.runs, beamNames);
     for (const client of document.querySelectorAll(".clients li")) {
       const version = runs.find(run => run.client === client.className)?.version;
       if (version) client.querySelector("span").append(` · ${version}`);
     }
+    for (const cell of document.querySelectorAll("[data-version]"))
+      cell.textContent = beam.runs.find(run => run.client === cell.dataset.version)?.version ?? "";
   } catch (error) {
     about.textContent = "The results could not be loaded.";
     throw error;

@@ -19,7 +19,7 @@ mise run clean                         # remove the project's Docker containers,
 The benchmark task starts and stops the project's Docker environment and removes its volumes and data,
 including after a failure.
 
-A full run takes about 80 minutes. Run it in the background, one run at a time, and leave the machine
+A full run takes about two and a half hours. Run it in the background, one run at a time, and leave the machine
 alone until it ends. When only one client changed, measure only that client.
 
 ## Layout
@@ -28,8 +28,8 @@ alone until it ends. When only one client changed, measure only that client.
 | --- | --- |
 | `run.py` | Scenarios, settings, and the run itself |
 | `docker-compose.yml` | Version of Pulsar, and the CPUs and memory of Pulsar and the clients |
-| `elixir/pulsar-elixir/client.exs`, `go/main.go`, `java/Benchmark.java` | One program for each client |
-| `elixir/benchmark.exs` | The part of the Elixir program that does not depend on the client |
+| `elixir/*/client.exs`, `go/main.go`, `java/Benchmark.java` | One program for each client |
+| `elixir/benchmark.exs` | The part of the Elixir and Erlang programs that does not depend on the client |
 | `docs/index.html`, `docs/results.json` | The page, published by GitHub Pages from `main` |
 
 ## Rules
