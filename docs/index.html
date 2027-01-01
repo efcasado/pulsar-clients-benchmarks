@@ -108,7 +108,7 @@
   <p>Column headings show the maximum batch size and compression algorithm. For consumers, these describe the messages they read.</p>
   <p>Unless indicated, each client uses one CPU, one producer or consumer, one broker connection and a non-partitioned topic.</p>
   <table class="details" aria-label="Results key">
-    <tr><th scope="row">1 KB / 100 B</th><td>Messages of 1,024 or 100 bytes</td></tr>
+    <tr><th scope="row">100 B / 1 KB</th><td>Messages of 100 or 1,024 bytes</td></tr>
     <tr><th scope="row">2P / 2C</th><td>Two producers or two consumers</td></tr>
     <tr><th scope="row">2B / 4B</th><td>Two or four broker connections</td></tr>
     <tr><th scope="row">2K</th><td>Two topic partitions</td></tr>
@@ -119,7 +119,7 @@
   <p class="note"><strong>CPU per million</strong> measures CPU time spent processing one million messages. <strong>Memory</strong> is the client container’s peak memory use, including the language runtime. <strong>p99</strong> is the 99th percentile of acknowledgement latency. Producers time roughly 1% of messages.</p>
 
   <h2>Scenarios</h2>
-  <p>We measure producers and consumers separately in 11 scenarios. The first six use one CPU to show the effects of batching and compression, each with messages of 1 KB and of 100 bytes.</p>
+  <p>We measure producers and consumers separately in 11 scenarios. The first six use one CPU to show the effects of batching and compression, each with messages of 100 bytes and of 1 KB.</p>
   <ul>
     <li><strong>No batching.</strong> Producers send each message individually.</li>
     <li><strong>Batching.</strong> Producers group up to 100 messages per batch.</li>
@@ -144,7 +144,7 @@
     <tr><th scope="row">Environment</th><td>Docker Desktop</td></tr>
     <tr><th scope="row">Apache Pulsar</th><td>5.0.2, standalone, 4 CPUs, 6 GiB RAM</td></tr>
     <tr><th scope="row">Client</th><td>1 or 4 CPUs, 2 GiB RAM</td></tr>
-    <tr><th scope="row">Messages</th><td>JSON events of 1 KB or 100 bytes, with a key and three properties</td></tr>
+    <tr><th scope="row">Messages</th><td>JSON events of 100 bytes or 1 KB, with a key and three properties</td></tr>
     <tr><th scope="row">Batching</th><td>Up to 100 messages or 5 ms, whichever comes first</td></tr>
     <tr><th scope="row">Producer</th><td>Up to 1,000 unacknowledged messages</td></tr>
     <tr><th scope="row">Consumer</th><td>Starts with 1,000 permits and requests 500 more when 500 remain</td></tr>
@@ -229,9 +229,10 @@
     cpus > 1 && `${cpus} CPUs`,
   ].filter(Boolean).join(" · ");
 
-  // Scenarios that differ only in the message size go side by side.
-  const ordered = cases => [...Map.groupBy(Object.entries(cases), ([, { batching, compression, cpus }]) =>
-    [batching, compression, cpus].join()).values()].flat();
+  // Scenarios that differ only in the message size go side by side, the smallest first.
+  const ordered = (cases, settings) => [...Map.groupBy(Object.entries(cases), ([, { batching, compression, cpus }]) =>
+    [batching, compression, cpus].join()).values()]
+    .flatMap(group => group.sort(([, a], [, b]) => (a.size ?? settings.size) - (b.size ?? settings.size)));
 
   // The fastest client of a test, and those whose runs overlap with its own.
   function fastest(runs) {
@@ -246,7 +247,7 @@
     const groups = Object.entries({ producer: "Producers", consumer: "Consumers" }).map(([operation, group]) => {
       const measured = runs.filter(run => run.operation === operation);
       const shown = columns.filter(([, field]) => measured.some(run => field in run));
-      const tests = ordered(cases).map(([name, test]) => {
+      const tests = ordered(cases, settings).map(([name, test]) => {
         const own = measured.filter(run => run.case === name);
         return { name, own, test, best: fastest(own) };
       });
