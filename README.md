@@ -78,6 +78,16 @@ Results drift with the state of the machine: run the command again before you tr
 The programs use the current API of each client, so much older versions may not build; for pulsar-elixir, any before
 4.1.0. `mise run compare <base> <new>` compares results files that you already have.
 
+## Client settings
+
+In scenarios with a separate connection per partition, Go sets `MaxConnectionsPerBroker` to 100
+and Java sets `connectionsPerBroker` to 0 (no sharing). With a limit of two, both partitions
+could use the same connection.
+
+In the `beam-` scenarios, pulsar_ex uses its minimum batch delay and polling interval of 10 ms.
+With batching enabled, pulsar-client-erl sends up to 100 queued messages without waiting for more.
+Its consumer acknowledges each batch immediately. With full batches, it requests 700 more messages when 300 remain.
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).
