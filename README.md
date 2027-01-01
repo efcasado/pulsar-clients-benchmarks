@@ -48,22 +48,26 @@ mise run benchmark -- consumer --clients elixir java --cases batched
 
 ### Comparing two versions of a client
 
-`PULSAR_ELIXIR`, `PULSAR_GO` and `PULSAR_JAVA` select the released version of each client to measure. Write the
-results of each version to a file of its own, since they update the published ones otherwise, and compare the
-two files:
-
 ```sh
-PULSAR_JAVA=4.2.6 mise run benchmark -- --clients java --cases batched --output /tmp/java-4.2.6.json
-PULSAR_JAVA=5.0.2 mise run benchmark -- --clients java --cases batched --output /tmp/java-5.0.2.json
-mise run compare /tmp/java-4.2.6.json /tmp/java-5.0.2.json
+mise run compare-versions elixir 4.1.2 4.1.3 producer --cases batched --repetitions 1
 ```
 
-It prints the medians of both versions and the change between them, and says when their runs overlap. Results drift
-with the state of the machine. Before you trust a difference of a few percent, measure both versions again, to new
-files, and check that it holds.
+The command measures both versions into temporary files, leaving the published results untouched, and compares
+them. The arguments are the client (`elixir`, `go` or `java`), the version to compare with and the version to
+compare; anything else goes to the benchmark. It prints the medians of both versions and the change between them,
+and says when their runs overlap:
 
-The programs use the current API of each client, so much older versions may not build. For pulsar-elixir, that is any
-before 4.1.0.
+```text
+producer batched elixir: 4.1.2 (1 runs) -> 4.1.3 (1 runs)
+  msg/s         218,843     210,292    -3.9%
+  CPU s/1M        4.531       4.712    +4.0%
+  MiB               118         111    -5.9%
+  p99 ms          4.529       5.057   +11.7%
+```
+
+Results drift with the state of the machine: run the command again before you trust a difference of a few percent.
+The programs use the current API of each client, so much older versions may not build; for pulsar-elixir, any before
+4.1.0. `mise run compare <base> <new>` compares results files that you already have.
 
 ## Contributing
 
