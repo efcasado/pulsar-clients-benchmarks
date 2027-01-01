@@ -13,6 +13,7 @@ with Compose. `mise install` installs the Python version in [mise.toml](mise.tom
 | `mise run test` | Tests `run.py` |
 | `mise run benchmark` | Runs the benchmarks |
 | `mise run compare <base> <new>` | Compares two results files |
+| `mise run compare-versions <client> <base> <new>` | Measures two versions of a client and compares them |
 | `mise run clean` | Removes the project's Docker containers, volumes and data |
 | `mise run page` | Serves the page at http://localhost:8000 |
 

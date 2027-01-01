@@ -12,6 +12,7 @@ mise run test                          # test run.py, before every commit
 mise run benchmark -- --clients elixir # measure one client and update its published results
 mise run benchmark -- --help
 mise run compare -- <base> <new>       # compare two results files, such as two versions of a client
+mise run compare-versions <client> <base> <new> # measure two versions of a client and compare them
 mise run clean                         # remove the project's Docker containers, volumes and data
 ```
 
