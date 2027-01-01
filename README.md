@@ -48,20 +48,14 @@ mise run benchmark -- consumer --clients elixir java --cases batched
 
 ### Comparing two versions of a client
 
-`mise run compare-versions` measures two released versions of one client and compares them, in one command:
-
 ```sh
 mise run compare-versions elixir 4.1.2 4.1.3 producer --cases batched --repetitions 1
 ```
 
-The arguments are the client (`elixir`, `go` or `java`), the version to compare with and the version to compare.
-Any further arguments go to the benchmark, such as `consumer`, `--cases` or `--repetitions`. Each version is
-measured into a temporary file of its own, so the published results are not updated, and the files are removed
-when the command ends. The command sets `PULSAR_ELIXIR`, `PULSAR_GO` or `PULSAR_JAVA` for each run: those
-variables select the released version of a client to measure.
-
-Once both versions are measured, it prints the medians of both and the change between them, and says when their
-runs overlap:
+The command measures both versions into temporary files, leaving the published results untouched, and compares
+them. The arguments are the client (`elixir`, `go` or `java`), the version to compare with and the version to
+compare; anything else goes to the benchmark. It prints the medians of both versions and the change between them,
+and says when their runs overlap:
 
 ```text
 producer batched elixir: 4.1.2 (1 runs) -> 4.1.3 (1 runs)
@@ -71,12 +65,9 @@ producer batched elixir: 4.1.2 (1 runs) -> 4.1.3 (1 runs)
   p99 ms          4.529       5.057   +11.7%
 ```
 
-Results drift with the state of the machine. Before you trust a difference of a few percent, run the command again
-and check that the difference holds. `mise run compare <base> <new>` compares two results files that you already
-have.
-
-The programs use the current API of each client, so much older versions may not build. For pulsar-elixir, that is any
-before 4.1.0.
+Results drift with the state of the machine: run the command again before you trust a difference of a few percent.
+The programs use the current API of each client, so much older versions may not build; for pulsar-elixir, any before
+4.1.0. `mise run compare <base> <new>` compares results files that you already have.
 
 ## Contributing
 
