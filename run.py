@@ -36,6 +36,8 @@ CPUS = {1: "0", 4: "0,5-7"}
 # A worker is a producer or a consumer. Without partitions, the topic is not a partitioned one.
 # With more connections than workers, each partition of a worker gets a connection of its own.
 SINGLE = {"cpus": 1, "workers": 1, "connections": 1, "partitions": 0}
+# With little data in each message, what a client does for every message counts most.
+SMALL = SINGLE | {"size": 100, "producer": 4_000_000}
 # A single CPU leaves nothing to run in parallel.
 SCALING = SINGLE | {"cpus": 4, "batching": True, "compression": "zstd",
                     "producer": 2_000_000, "consumer": 4_000_000}
@@ -47,6 +49,9 @@ CASES = {
                          "producer": 2_000_000, "consumer": 4_000_000},
     "batched-zstd": SINGLE | {"batching": True, "compression": "zstd",
                               "producer": 2_000_000, "consumer": 4_000_000},
+    "small-unbatched": SMALL | {"batching": False, "compression": "none", "consumer": 2_000_000},
+    "small-batched": SMALL | {"batching": True, "compression": "none", "consumer": 8_000_000},
+    "small-batched-zstd": SMALL | {"batching": True, "compression": "zstd", "consumer": 8_000_000},
     "scaling-one": SCALING,
     "scaling-workers": SCALING | {"workers": 2},
     "scaling-connections": SCALING | {"workers": 2, "connections": 2},
@@ -60,23 +65,25 @@ def compose(*args, **options):
 
 
 def events(count, size):
-    """Distinct JSON events of the same size, which compress about as well as real ones."""
+    """Distinct JSON events of the same size, which compress about as well as real ones. Small ones have fewer fields."""
     random = Random(1)
     words = ["delivery", "please", "leave", "the", "parcel", "with", "a", "neighbour", "at", "door", "call", "before"]
     for number in range(count):
         event = {
             "id": str(UUID(int=random.getrandbits(128))),
             "type": random.choice(["order.created", "order.paid", "order.shipped", "order.cancelled"]),
-            "time": f"2026-{random.randint(1, 12):02}-{random.randint(1, 28):02}T{random.randint(0, 23):02}:"
-                    f"{random.randint(0, 59):02}:{random.randint(0, 59):02}.{random.randint(0, 999):03}Z",
-            "customer": {"id": random.randint(1, 10**7), "country": random.choice(["DE", "ES", "FR", "SE", "US"]),
-                         "session": f"{random.getrandbits(128):032x}"},
-            "items": [{"sku": f"SKU-{random.randint(1, 99999):05}", "quantity": random.randint(1, 5),
-                       "price": random.randint(100, 50_000) / 100, "currency": "EUR"}
-                      for _ in range(random.randint(3, 6))],
-            "number": number,
-            "note": "",
         }
+        if size >= 1000:
+            event |= {
+                "time": f"2026-{random.randint(1, 12):02}-{random.randint(1, 28):02}T{random.randint(0, 23):02}:"
+                        f"{random.randint(0, 59):02}:{random.randint(0, 59):02}.{random.randint(0, 999):03}Z",
+                "customer": {"id": random.randint(1, 10**7), "country": random.choice(["DE", "ES", "FR", "SE", "US"]),
+                             "session": f"{random.getrandbits(128):032x}"},
+                "items": [{"sku": f"SKU-{random.randint(1, 99999):05}", "quantity": random.randint(1, 5),
+                           "price": random.randint(100, 50_000) / 100, "currency": "EUR"}
+                          for _ in range(random.randint(3, 6))],
+            }
+        event |= {"number": number, "note": ""}
         missing = size - len(json.dumps(event))
         event["note"] = " ".join(random.choice(words) for _ in range(missing))[:missing]
         yield json.dumps(event)
@@ -148,13 +155,13 @@ def rates(counts, warmup, total):
     return [round((after - before) / (end - start)) for (start, before), (end, after) in pairwise(measured)]
 
 
-def check_disk(messages):
+def check_disk(messages, size):
     """At its disk limit, in docker-compose.yml, Pulsar hangs consumers instead of failing them."""
     output = compose("exec", "-T", "pulsar", "df", "-Pk", "/pulsar", stdout=subprocess.PIPE).stdout
-    size, _used, available = (int(kib) * 1024 for kib in output.splitlines()[-1].split()[1:4])
-    spare = available - size * 0.05
-    # The key, the properties and what else Pulsar stores add less than a quarter.
-    needed = messages * SETTINGS["size"] * 1.25
+    disk, _used, available = (int(kib) * 1024 for kib in output.splitlines()[-1].split()[1:4])
+    spare = available - disk * 0.05
+    # The key, the properties and what else Pulsar stores add less than 256 bytes.
+    needed = messages * (size + 256)
     if spare < needed:
         raise SystemExit(f"Docker needs {(needed - spare) / 1e9:.1f} GB more free disk")
 
@@ -224,7 +231,8 @@ def run_case(operation, case, clients):
     compose("up", "--detach", "--wait", "pulsar")
     try:
         # Consumers read the same topic, and each producer writes one of its own.
-        check_disk((messages + config["warmup"]) * (1 if operation == "consumer" else len(clients)))
+        check_disk((messages + config["warmup"]) * (1 if operation == "consumer" else len(clients)),
+                   config["size"])
         if operation == "consumer":
             print(f"{case}: filling the topic", flush=True)
             create_topic(config)
