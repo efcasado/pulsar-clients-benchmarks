@@ -43,6 +43,12 @@ class PerSecondTest(unittest.TestCase):
         self.assertEqual(run.rates(counts, 100, 1100), [300, 200])
 
 
+class ClientsOfTest(unittest.TestCase):
+    def test_a_client_runs_only_the_scenarios_it_supports(self):
+        self.assertEqual(run.clients_of("batched", run.CLIENTS), ["elixir", "go", "java"])
+        self.assertEqual(run.clients_of("beam-batched", ["elixir", "go", "stargate"]), ["elixir", "stargate"])
+
+
 class RunsToKeepTest(unittest.TestCase):
     SETUP = {"pulsar": "5.0.2", "cases": {"batched": {"cpus": 1}}}
     RESULTS = SETUP | {"runs": [{"operation": "consumer", "case": "batched", "client": client}
@@ -66,6 +72,10 @@ class RunsToKeepTest(unittest.TestCase):
         setup = self.SETUP | {"cases": self.SETUP["cases"] | {"new": {"cpus": 4}}}
         kept = run.runs_to_keep(self.RESULTS, setup, ["consumer"], ["new"], ["elixir", "go"])
         self.assertEqual([run["client"] for run in kept], ["elixir", "go"])
+
+    def test_a_new_client_can_be_measured_on_its_own(self):
+        setup = self.SETUP | {"cases": {"batched": {"cpus": 1, "clients": ["elixir", "go", "java"]}}}
+        self.assertEqual(self.keep(["java"], setup), ["elixir", "go"])
 
     def test_drops_clients_that_are_no_longer_measured(self):
         removed = [{"operation": "consumer", "case": "batched", "client": "removed"}]

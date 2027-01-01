@@ -15,6 +15,15 @@ clients, side by side and with the same settings.
 | [pulsar-client-go](https://github.com/apache/pulsar-client-go) | Go |
 | [pulsar-client](https://github.com/apache/pulsar/tree/master/pulsar-client) | Java |
 
+Other Elixir and Erlang clients don't support everything that these scenarios need. They are compared with
+pulsar-elixir in simpler ones, whose names start with `beam-`:
+
+| Client | Language |
+| --- | --- |
+| [pulsar_ex](https://github.com/blueshift-labs/pulsar_ex) | Elixir |
+| [pulsar-client-erl](https://github.com/emqx/pulsar-client-erl) | Erlang |
+| [stargate](https://github.com/jeffgrunewald/stargate) | Elixir |
+
 ## Requirements
 
 - [mise](https://mise.jdx.dev/)
@@ -28,7 +37,7 @@ mise install
 mise run benchmark
 ```
 
-Full runs take about 80 minutes and update `docs/results.json`. The benchmark starts and stops the project's
+Full runs take about two and a half hours and update `docs/results.json`. The benchmark starts and stops the project's
 Docker environment and removes its volumes and data; use `mise run clean` for cleanup alone.
 
 To measure a subset while preserving other results:
@@ -41,8 +50,8 @@ mise run benchmark -- consumer --clients elixir java --cases batched
 | Option | Default | Description |
 | --- | --- | --- |
 | `consumer` or `producer` | both | The operation to measure |
-| `--clients` | all | `elixir`, `go` or `java` |
-| `--cases` | all | The scenarios, such as `unbatched`, `batched` or `batched-zstd` |
+| `--clients` | all | `elixir`, `go`, `java`, `pulsar_ex`, `erlang` or `stargate` |
+| `--cases` | all | The scenarios, such as `unbatched`, `batched`, `batched-zstd` or `beam-batched` |
 | `--repetitions` | `3` | Runs of each scenario |
 | `--output` | `docs/results.json` | The results to update |
 
