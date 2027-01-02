@@ -21,20 +21,26 @@ defmodule Client do
     start_clients(c)
 
     for worker <- 1..c["workers"] do
-      {:ok, _consumer} =
-        Pulsar.Consumer.start(c["topic"], c["subscription"], Drain,
-          name: :"consumer_#{worker}",
-          client: client(worker, c),
-          subscription_type: :shared,
-          flow_initial: queue,
-          flow_threshold: div(queue, 2),
-          flow_refill: div(queue, 2),
-          ack_buffer_size: c["ack_group_size"],
-          ack_flush_interval_ms: c["ack_delay_ms"],
-          batch_index_ack_enabled: c["batch_index_ack"],
-          init_args: on_message
-        )
+      options = [
+        name: :"consumer_#{worker}",
+        client: client(worker, c),
+        subscription_type: :shared,
+        flow_initial: queue,
+        flow_threshold: div(queue, 2),
+        flow_refill: div(queue, 2),
+        batch_index_ack_enabled: c["batch_index_ack"],
+        init_args: on_message
+      ]
+
+      {:ok, _consumer} = Pulsar.Consumer.start(c["topic"], c["subscription"], Drain, options ++ ack_grouping(c))
     end
+  end
+
+  # Versions before 4.1.0 cannot group acknowledgements.
+  defp ack_grouping(c) do
+    if Version.match?(to_string(version()), ">= 4.1.0"),
+      do: [ack_buffer_size: c["ack_group_size"], ack_flush_interval_ms: c["ack_delay_ms"]],
+      else: []
   end
 
   def produce(c) do
@@ -74,14 +80,14 @@ defmodule Client do
   # of its client.
   defp start_clients(c) do
     for n <- 1..clients(c) do
-      {:ok, _client} =
-        Pulsar.Client.start_link(
-          name: client(n, c),
-          host: "pulsar://pulsar:6650",
-          connections_per_broker: div(c["connections"], clients(c))
-        )
+      options = [name: client(n, c), host: "pulsar://pulsar:6650"]
+      {:ok, _client} = Pulsar.Client.start_link(options ++ connections(div(c["connections"], clients(c))))
     end
   end
+
+  # Versions before 3.2.0 always have one connection per broker, which is the default of the others.
+  defp connections(1), do: []
+  defp connections(count), do: [connections_per_broker: count]
 
   defp clients(c), do: min(c["workers"], c["connections"])
   defp client(worker, c), do: :"client_#{rem(worker, clients(c))}"
