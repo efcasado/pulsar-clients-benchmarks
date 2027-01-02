@@ -145,7 +145,7 @@
     <tr><th scope="row">Consumer</th><td>Starts with 1,000 permits and requests 500 more when 500 remain</td></tr>
   </table>
   <p>We use each client’s defaults for all other settings.</p>
-  <p>Benchmark code for <a href="https://github.com/efcasado/pulsar-clients-benchmarks/tree/main/elixir">Elixir</a>, <a href="https://github.com/efcasado/pulsar-clients-benchmarks/blob/main/go/main.go">Go</a> and <a href="https://github.com/efcasado/pulsar-clients-benchmarks/blob/main/java/Benchmark.java">Java</a> · <a href="https://github.com/efcasado/pulsar-clients-benchmarks/issues">Report an issue</a></p>
+  <p>Benchmark code for <a href="https://github.com/efcasado/pulsar-clients-benchmarks/tree/main/main/elixir">Elixir</a>, <a href="https://github.com/efcasado/pulsar-clients-benchmarks/blob/main/main/go/main.go">Go</a> and <a href="https://github.com/efcasado/pulsar-clients-benchmarks/blob/main/main/java/Benchmark.java">Java</a> · <a href="https://github.com/efcasado/pulsar-clients-benchmarks/issues">Report an issue</a></p>
 
   <h2>Other Elixir and Erlang clients</h2>
   <p>We compare four clients in a separate set of scenarios because they differ in how they handle message properties, compression and asynchronous sends.</p>
@@ -174,10 +174,10 @@
   <p><strong>pulsar-client-erl</strong> fails to decode most messages with 128 bytes or more of metadata. With a key and three properties (141 bytes of metadata), its consumer crashed on the first unbatched message and kept reconnecting. It receives no checksums and delivers only the payloads. Applications must acknowledge each batch as a whole.</p>
   <p><strong>pulsar_ex</strong> polls every <span class="unit">10 ms</span> and sends acknowledgements once a second. Pulsar pauses delivery at 50,000 unacknowledged messages, limiting consumer throughput to about 50,000 messages per second in these tests. The producer waits up to <span class="unit">10 ms</span> to fill a batch.</p>
   <p><strong>stargate</strong> uses Pulsar’s WebSocket API. The broker batches messages and groups acknowledgements, so the client’s CPU time excludes that work.</p>
-  <p class="note">We ran pulsar_ex on Elixir 1.15 and Erlang/OTP 26, and the others on Elixir 1.20 and Erlang/OTP 29. Building pulsar-client-erl and stargate required dependency overrides.</p>
-  <p class="note" id="beam-about"></p>
+  <p class="note">For these results, we ran pulsar_ex on Elixir 1.15 and Erlang/OTP 26, and the others on Elixir 1.20 and Erlang/OTP 29, with dependency overrides for pulsar-client-erl and stargate. The benchmark has since moved those two to older versions that need no overrides: Erlang/OTP 26 and 28.</p>
+  <p class="note"><span id="beam-about"></span> <a href="https://github.com/efcasado/pulsar-clients-benchmarks/tree/main/beam">Benchmark code</a> · <a href="results-beam.json">Raw results</a></p>
 
-  <p class="note"><span id="about"></span> <a href="https://github.com/efcasado/pulsar-clients-benchmarks">Source and instructions</a> · <a href="results.json">Raw results</a></p>
+  <p class="note"><span id="about"></span> <a href="https://github.com/efcasado/pulsar-clients-benchmarks">Source and instructions</a> · <a href="results-main.json">Raw results</a></p>
 </main>
 
 <script type="module">
@@ -274,13 +274,8 @@
 
   const about = document.querySelector("#about");
   try {
-    const results = await (await fetch("results.json")).json();
-    // Scenarios for particular clients have a table of their own.
-    const only = own => {
-      const cases = Object.fromEntries(Object.entries(results.cases).filter(([, test]) => own === "clients" in test));
-      return { ...results, cases, runs: results.runs.filter(run => run.case in cases) };
-    };
-    const [main, beam] = [only(false), only(true)];
+    const load = async file => (await fetch(file)).json();
+    const [main, beam] = await Promise.all([load("results-main.json"), load("results-beam.json")]);
     const { runs } = main;
     about.textContent = measured(runs, names);
     document.querySelector("#summary").append(summary(main, names));

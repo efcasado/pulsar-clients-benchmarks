@@ -1,5 +1,7 @@
+from io import StringIO
 import json
 import unittest
+from unittest.mock import patch
 
 import run
 
@@ -31,7 +33,8 @@ class SummarizeTest(unittest.TestCase):
 
 class EventsTest(unittest.TestCase):
     def test_every_event_has_the_size_of_the_scenario(self):
-        for size in {(run.SETTINGS | case)["size"] for case in run.CASES.values()}:
+        cases = [case for benchmark in run.BENCHMARKS.values() for case in benchmark["cases"].values()]
+        for size in {(run.SETTINGS | case)["size"] for case in cases}:
             events = list(run.events(1000, size))
             self.assertEqual({len(event) for event in events}, {size})
             self.assertEqual(len({json.loads(event)["id"] for event in events}), 1000)
@@ -43,19 +46,49 @@ class PerSecondTest(unittest.TestCase):
         self.assertEqual(run.rates(counts, 100, 1100), [300, 200])
 
 
-class ClientsOfTest(unittest.TestCase):
-    def test_a_client_runs_only_the_scenarios_it_supports(self):
-        self.assertEqual(run.clients_of("batched", run.CLIENTS), ["elixir", "go", "java"])
-        self.assertEqual(run.clients_of("beam-batched", ["elixir", "go", "stargate"]), ["elixir", "stargate"])
+class ArgumentsTest(unittest.TestCase):
+    def parse(self, *args):
+        with patch("sys.argv", ["run.py", *args]), patch("sys.stderr", StringIO()):
+            return run.arguments()
+
+    def test_each_benchmark_has_clients_and_results_of_its_own(self):
+        main, beam = self.parse("main"), self.parse("beam")
+        self.assertEqual(main.clients, ["elixir", "go", "java"])
+        self.assertEqual(beam.clients, ["elixir", "pulsar_ex", "erlang", "stargate"])
+        self.assertNotEqual(main.output, beam.output)
+        with self.assertRaises(SystemExit):
+            self.parse("main", "--clients", "stargate")
+
+    def test_another_version_or_source_is_not_published(self):
+        for option in ("--version", "--source"):
+            self.assertIsNone(self.parse("main", "--clients", "go", option, "1").output)
+            with self.assertRaises(SystemExit):
+                self.parse("main", "--clients", "go", option, "1", "--output", str(run.BENCHMARKS["main"]["results"]))
+
+    def test_another_version_or_source_is_of_a_single_client(self):
+        for option in ("--version", "--source"):
+            with self.assertRaises(SystemExit):
+                self.parse("main", option, "1")
+
+
+class SourceTest(unittest.TestCase):
+    def test_takes_a_folder_or_a_git_url(self):
+        url = "https://github.com/apache/pulsar-client-go.git#master"
+        self.assertEqual(run.source_of(url), url)
+        self.assertEqual(run.source_of(str(run.ROOT)), str(run.ROOT.resolve()))
+        with self.assertRaisesRegex(SystemExit, "not a folder"):
+            run.source_of("missing")
 
 
 class RunsToKeepTest(unittest.TestCase):
+    CLIENTS = ["elixir", "go", "java"]
     SETUP = {"pulsar": "5.0.2", "cases": {"batched": {"cpus": 1}}}
     RESULTS = SETUP | {"runs": [{"operation": "consumer", "case": "batched", "client": client}
                                 for client in ("elixir", "go")]}
 
     def keep(self, clients, setup=SETUP):
-        return [run["client"] for run in run.runs_to_keep(self.RESULTS, setup, ["consumer"], ["batched"], clients)]
+        return [run["client"] for run in run.runs_to_keep(self.RESULTS, setup, ["consumer"], ["batched"], clients,
+                                                            self.CLIENTS)]
 
     def test_replaces_only_what_is_measured_again(self):
         self.assertEqual(self.keep(["elixir"]), ["go"])
@@ -70,17 +103,16 @@ class RunsToKeepTest(unittest.TestCase):
 
     def test_a_new_case_can_be_measured_on_its_own(self):
         setup = self.SETUP | {"cases": self.SETUP["cases"] | {"new": {"cpus": 4}}}
-        kept = run.runs_to_keep(self.RESULTS, setup, ["consumer"], ["new"], ["elixir", "go"])
+        kept = run.runs_to_keep(self.RESULTS, setup, ["consumer"], ["new"], ["elixir", "go"], self.CLIENTS)
         self.assertEqual([run["client"] for run in kept], ["elixir", "go"])
 
     def test_a_new_client_can_be_measured_on_its_own(self):
-        setup = self.SETUP | {"cases": {"batched": {"cpus": 1, "clients": ["elixir", "go", "java"]}}}
-        self.assertEqual(self.keep(["java"], setup), ["elixir", "go"])
+        self.assertEqual(self.keep(["java"]), ["elixir", "go"])
 
     def test_drops_clients_that_are_no_longer_measured(self):
         removed = [{"operation": "consumer", "case": "batched", "client": "removed"}]
         results = self.RESULTS | {"runs": self.RESULTS["runs"] + removed}
-        kept = run.runs_to_keep(results, self.SETUP, ["consumer"], ["batched"], ["elixir"])
+        kept = run.runs_to_keep(results, self.SETUP, ["consumer"], ["batched"], ["elixir"], self.CLIENTS)
         self.assertEqual([run["client"] for run in kept], ["go"])
 
     def test_everything_can_be_measured_in_a_new_setup(self):

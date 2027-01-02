@@ -1,8 +1,8 @@
 __pycache__/
 .DS_Store
 # Local builds
-/elixir/_build/
-/elixir/deps/
-/java/target/
-/go/pulsar-benchmark-go
+_build/
+deps/
+/main/java/target/
+/main/go/pulsar-benchmark-go
 /_site/

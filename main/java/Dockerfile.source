@@ -1,0 +1,22 @@
+# Builds the client from a folder or a Git branch: see docker-compose.source.yml.
+FROM maven:3.9-eclipse-temurin-21 AS build
+COPY --from=client . /client
+# The client, and what it does not include, as Maven would download them. The first task is for their parent.
+RUN --mount=type=cache,target=/root/.gradle cd /client && ./gradlew --no-daemon --quiet \
+    :publishToMavenLocal \
+    :pulsar-client-shaded:publishToMavenLocal \
+    :pulsar-client-api:publishToMavenLocal \
+    :pulsar-client-api-v5:publishToMavenLocal \
+    :pulsar-client-admin-api:publishToMavenLocal \
+    :pulsar-tls-factory-api:publishToMavenLocal \
+    :pulsar-http-client-api:publishToMavenLocal
+WORKDIR /app
+COPY pom.xml ./
+RUN mvn -q dependency:copy-dependencies -DoutputDirectory=lib \
+    -Dpulsar.version="$(basename /root/.m2/repository/org/apache/pulsar/pulsar-client/*/)"
+COPY Benchmark.java ./
+RUN javac -cp 'lib/*' -d classes Benchmark.java
+
+FROM eclipse-temurin:21-jre
+COPY --from=build /app /app
+ENTRYPOINT ["java", "-cp", "/app/classes:/app/lib/*", "Benchmark"]

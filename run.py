@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Benchmark the clients and update docs/results.json. See README.md."""
+"""Benchmark the clients and update the published results. See README.md."""
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -17,12 +17,7 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 from uuid import UUID
 
-ROOT = Path(__file__).parent
-MAIN_CLIENTS = ["elixir", "go", "java"]
-# Clients for the BEAM, the virtual machine of Elixir and Erlang, with scenarios of their own.
-BEAM_CLIENTS = ["elixir", "pulsar_ex", "erlang", "stargate"]
-CLIENTS = list(dict.fromkeys(MAIN_CLIENTS + BEAM_CLIENTS))
-
+ROOT = Path(__file__).resolve().parent
 # Each sender sends its share of in_flight, waits until all of it is acknowledged, and starts over.
 # In total that is the default limit of the Go and Elixir clients.
 # Timing every send slows some clients down far more than others, so senders time one in latency_every. It is not a
@@ -48,9 +43,9 @@ SCALING = SINGLE | {"cpus": 4, "batching": True, "compression": "zstd",
                     "producer": 2_000_000, "consumer": 4_000_000}
 # What all clients for the BEAM can do: not all of them have properties, or a way to send without waiting.
 # The slowest one handles about 10,000 messages per second, so there are fewer messages.
-BEAM = SINGLE | {"clients": BEAM_CLIENTS, "compression": "none", "properties": {}, "senders": SETTINGS["in_flight"]}
+BEAM = SINGLE | {"compression": "none", "properties": {}, "senders": SETTINGS["in_flight"]}
 # The producer and consumer values are the messages measured in each run. A fifth as many are handled first, as a warmup.
-CASES = {
+MAIN_CASES = {
     "unbatched": SINGLE | {"batching": False, "compression": "none",
                            "producer": 2_000_000, "consumer": 1_000_000},
     "batched": SINGLE | {"batching": True, "compression": "none",
@@ -65,10 +60,20 @@ CASES = {
     "scaling-connections": SCALING | {"workers": 2, "connections": 2},
     "scaling-partitions": SCALING | {"connections": 2, "partitions": 2},
     "scaling-all": SCALING | {"workers": 2, "connections": 4, "partitions": 2},
-    "beam-unbatched": BEAM | {"batching": False, "producer": 500_000, "consumer": 500_000},
-    "beam-small-unbatched": BEAM | {"size": 100, "batching": False, "producer": 500_000, "consumer": 500_000},
-    "beam-batched": BEAM | {"batching": True, "producer": 1_000_000, "consumer": 2_000_000},
-    "beam-small-batched": BEAM | {"size": 100, "batching": True, "producer": 1_000_000, "consumer": 2_000_000},
+}
+BEAM_CASES = {
+    "unbatched": BEAM | {"batching": False, "producer": 500_000, "consumer": 500_000},
+    "small-unbatched": BEAM | {"size": 100, "batching": False, "producer": 500_000, "consumer": 500_000},
+    "batched": BEAM | {"batching": True, "producer": 1_000_000, "consumer": 2_000_000},
+    "small-batched": BEAM | {"size": 100, "batching": True, "producer": 1_000_000, "consumer": 2_000_000},
+}
+
+# Each benchmark has clients, scenarios and results of its own.
+BENCHMARKS = {
+    "main": {"clients": ["elixir", "go", "java"], "cases": MAIN_CASES, "results": ROOT / "docs/results-main.json"},
+    # Clients for the BEAM, the virtual machine of Elixir and Erlang.
+    "beam": {"clients": ["elixir", "pulsar_ex", "erlang", "stargate"], "cases": BEAM_CASES,
+             "results": ROOT / "docs/results-beam.json"},
 }
 
 
@@ -208,42 +213,54 @@ def services():
     return json.loads(config)["services"]
 
 
-def setup(pulsar):
+def setup(pulsar, cases):
     """What has to be the same for two results to be compared."""
     docker = json.loads(subprocess.check_output(["docker", "info", "--format", "{{json .}}"]))
     return {
         "pulsar": pulsar["image"],
         "docker": {key: docker[key] for key in ("ServerVersion", "OperatingSystem", "Architecture", "NCPU", "MemTotal")},
         "settings": SETTINGS,
-        "cases": CASES,
+        "cases": cases,
     }
 
 
-def runs_to_keep(results, setup, operations, cases, clients):
+def runs_to_keep(results, setup, operations, cases, clients, all_clients):
     """The runs in earlier results that a new measurement does not replace."""
-    kept = [run for run in results.get("runs", []) if run["client"] in CLIENTS
+    kept = [run for run in results.get("runs", []) if run["client"] in all_clients
             and not (run["operation"] in operations and run["case"] in cases and run["client"] in clients)]
     changed = [key for key in setup if key != "cases" and results.get(key) != setup[key]]
     # A new case does not affect the results of the others.
-    # Neither does a new client.
-    def settings(source, case):
-        return {key: value for key, value in source["cases"].get(case, {}).items() if key != "clients"}
-
-    changed += sorted(case for case in {run["case"] for run in kept} if settings(results, case) != settings(setup, case))
+    changed += sorted(case for case in {run["case"] for run in kept}
+                      if results["cases"].get(case) != setup["cases"].get(case))
     if kept and changed:
         raise SystemExit(f"The other results were measured with different {', '.join(changed)}. "
                          "Run everything, or use --output to write to another file.")
     return kept
 
 
-def clients_of(case, clients):
-    return [client for client in clients if client in CASES[case].get("clients", MAIN_CLIENTS)]
+def source_of(value):
+    """A folder or a Git URL, as Docker Compose takes them."""
+    if "://" in value:
+        return value
+    folder = Path(value).expanduser().resolve()
+    if not folder.is_dir():
+        raise SystemExit(f"{folder} is not a folder. For a branch, use a URL such as https://host/owner/repo.git#branch")
+    return str(folder)
 
 
-def run_case(operation, case, clients):
-    settings = CASES[case]
+def build(clients, version=None, source=None):
+    """Build the default version of each client, or another version or the source of one."""
+    compose("build", "filler")
+    if source:
+        compose("--file", "docker-compose.yml", "--file", "docker-compose.source.yml", "build", *clients,
+                env=os.environ | {"CLIENT_SOURCE": source})
+    else:
+        compose("build", *clients, env=os.environ | ({"CLIENT_VERSION": version} if version else {}))
+
+
+def run_case(operation, case, settings, clients):
     messages = settings[operation]
-    config = SETTINGS | {key: value for key, value in settings.items() if key not in ("producer", "consumer", "clients")}
+    config = SETTINGS | {key: value for key, value in settings.items() if key not in ("producer", "consumer")}
     config |= {"operation": operation, "topic": "drain", "messages": messages, "warmup": messages // 5}
 
     # A new broker each time, so that data does not accumulate from one repetition to the next.
@@ -282,33 +299,56 @@ def report(runs):
               f"  {'/'.join(sorted({run.get('limited_by', '') for run in group}))}")
 
 
-def main():
+def arguments():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("operation", nargs="?", choices=["consumer", "producer"], help="default: both")
-    parser.add_argument("--clients", nargs="+", choices=CLIENTS, default=CLIENTS)
-    parser.add_argument("--cases", nargs="+", choices=CASES, default=list(CASES))
-    parser.add_argument("--repetitions", type=int, default=3)
-    parser.add_argument("--output", type=Path, default=ROOT / "docs/results.json",
-                        help="results to update: what is not measured again stays (default: docs/results.json)")
+    benchmarks = parser.add_subparsers(dest="benchmark", required=True)
+    for name, benchmark in BENCHMARKS.items():
+        command = benchmarks.add_parser(name, help=", ".join(benchmark["clients"]))
+        command.add_argument("operation", nargs="?", choices=["consumer", "producer"], help="default: both")
+        command.add_argument("--clients", nargs="+", choices=benchmark["clients"], default=benchmark["clients"])
+        command.add_argument("--cases", nargs="+", choices=benchmark["cases"], default=list(benchmark["cases"]))
+        command.add_argument("--repetitions", type=int, default=3)
+        command.add_argument("--output", type=Path,
+                             help="results to update: what is not measured again stays "
+                                  f"(default: {benchmark['results'].relative_to(ROOT)})")
+        other = command.add_mutually_exclusive_group()
+        other.add_argument("--version", help="measure another released version of one client, without publishing it")
+        other.add_argument("--source", help="measure one client from a folder or a Git URL, without publishing it")
     args = parser.parse_args()
-    operations = [args.operation] if args.operation else ["consumer", "producer"]
+    published = BENCHMARKS[args.benchmark]["results"]
+    if args.version or args.source:
+        if len(args.clients) != 1:
+            parser.error("--version and --source need --clients with a single client")
+        if args.output and args.output.resolve() == published:
+            parser.error("only the default versions are published: use another --output")
+    else:
+        args.output = args.output or published
+    return args
 
-    config = services()
-    current = setup(config["pulsar"])
-    previous = json.loads(args.output.read_text()) if args.output.exists() else {}
-    kept = runs_to_keep(previous, current, operations, args.cases, args.clients)
-    compose("build", "filler", *args.clients)
+
+def main():
+    args = arguments()
+    benchmark = BENCHMARKS[args.benchmark]
+    operations = [args.operation] if args.operation else ["consumer", "producer"]
+    source = source_of(args.source) if args.source else None
+
+    current = setup(services()["pulsar"], benchmark["cases"])
+    previous = json.loads(args.output.read_text()) if args.output and args.output.exists() else {}
+    kept = runs_to_keep(previous, current, operations, args.cases, args.clients, benchmark["clients"])
+    build(args.clients, args.version, source)
     runs = []
     for operation in operations:
         for case in args.cases:
-            clients = clients_of(case, args.clients)
-            for repetition in range(args.repetitions if clients else 0):
-                first = repetition % len(clients)
-                runs += run_case(operation, case, clients[first:] + clients[:first])
+            for repetition in range(args.repetitions):
+                first = repetition % len(args.clients)
+                runs += run_case(operation, case, benchmark["cases"][case], args.clients[first:] + args.clients[:first])
     date = datetime.now(timezone.utc).date().isoformat()
     for run in runs:
         run["date"] = date
-    args.output.write_text(json.dumps(current | {"runs": kept + runs}, indent=1) + "\n")
+        if source:
+            run["version"] = args.source
+    if args.output:
+        args.output.write_text(json.dumps(current | {"runs": kept + runs}, indent=1) + "\n")
     report(runs)
 
 
