@@ -1,0 +1,10 @@
+# Builds the client from a folder or a Git branch: see docker-compose.source.yml.
+FROM golang:1.26-bookworm AS build
+COPY --from=client . /client
+WORKDIR /app
+COPY go.mod main.go ./
+RUN go mod edit -replace github.com/apache/pulsar-client-go=/client && go mod tidy && go build -o /benchmark .
+
+FROM debian:bookworm-slim
+COPY --from=build /benchmark /benchmark
+ENTRYPOINT ["/benchmark"]

@@ -1,0 +1,37 @@
+# Builds a client from its source, in a folder or a Git branch, instead of a released version. run.py --source uses it.
+services:
+  elixir:
+    build:
+      dockerfile: Dockerfile.source
+      additional_contexts:
+        client: ${CLIENT_SOURCE}
+
+  go:
+    build:
+      dockerfile: Dockerfile.source
+      additional_contexts:
+        client: ${CLIENT_SOURCE}
+
+  java:
+    build:
+      dockerfile: Dockerfile.source
+      additional_contexts:
+        client: ${CLIENT_SOURCE}
+
+  pulsar_ex:
+    build:
+      dockerfile: Dockerfile.source
+      additional_contexts:
+        client: ${CLIENT_SOURCE}
+
+  erlang:
+    build:
+      dockerfile: Dockerfile.source
+      additional_contexts:
+        client: ${CLIENT_SOURCE}
+
+  stargate:
+    build:
+      dockerfile: Dockerfile.source
+      additional_contexts:
+        client: ${CLIENT_SOURCE}

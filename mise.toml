@@ -2,7 +2,7 @@
 python = "3.14"
 
 [tasks.benchmark]
-description = "Run the benchmarks and update docs/results.json"
+description = "Run the main or the beam benchmark and update its published results"
 depends_post = ["clean"]
 run = "python run.py"
 
@@ -43,11 +43,12 @@ for key in base | new:
 '''
 
 [tasks.compare-versions]
-description = "Measure two versions of a client and compare them"
+description = "Measure two versions, folders or branches of a client and compare them"
 usage = '''
-arg "<client>" help="The client to measure: elixir, go or java"
-arg "<base>" help="The released version to compare with"
-arg "<new>" help="The released version to compare"
+arg "<benchmark>" help="The benchmark to run: main or beam"
+arg "<client>" help="The client to measure"
+arg "<base>" help="What to compare with: a released version, a folder or a Git URL"
+arg "<new>" help="What to compare: a released version, a folder or a Git URL"
 arg "[args...]" help="Arguments for the benchmark, such as producer or --cases batched"
 '''
 run = '''
@@ -58,29 +59,27 @@ import shutil
 import subprocess
 import tempfile
 
-client = os.environ["usage_client"]
+benchmark, client = os.environ["usage_benchmark"], os.environ["usage_client"]
 base, new = os.environ["usage_base"], os.environ["usage_new"]
 # mise joins the variadic arguments with shell escaping.
 extra = shlex.split(os.environ.get("usage_args", ""))
 
-if client not in ("elixir", "go", "java"):
-    raise SystemExit(f"Unknown client {client!r}: choose elixir, go or java.")
 if base == new:
     raise SystemExit(f"Both versions are {base}.")
-if rejected := sorted({arg.split("=")[0] for arg in extra} & {"--clients", "--output"}):
+if rejected := sorted({arg.split("=")[0] for arg in extra} & {"--clients", "--output", "--version", "--source"}):
     raise SystemExit(f"This task measures {client} into temporary files of its own: "
                      f"{', '.join(rejected)} is not allowed.")
 
 # Each version is measured into a file of its own, so that the published results are not updated.
-variable = f"PULSAR_{client.upper()}"
 directory = tempfile.mkdtemp(prefix="compare-versions-")
 try:
     files = []
-    for version in (base, new):
-        output = os.path.join(directory, f"{client}-{version}.json")
+    for name, version in (("base", base), ("new", new)):
+        output = os.path.join(directory, f"{name}.json")
+        option = "--source" if "/" in version else "--version"
         print(f"\nMeasuring {client} {version}...", flush=True)
-        subprocess.run(["mise", "run", "benchmark", "--", "--clients", client, "--output", output, *extra],
-                       check=True, env=os.environ | {variable: version})
+        subprocess.run(["mise", "run", "benchmark", "--", benchmark, *extra, "--clients", client,
+                        "--output", output, option, version], check=True)
         files.append(output)
     subprocess.run(["mise", "run", "compare", *files], check=True)
 finally:

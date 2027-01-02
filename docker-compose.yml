@@ -35,47 +35,51 @@ services:
       timeout: 5s
       retries: 60
 
+  # Clients of the main benchmark. elixir is in the BEAM benchmark too.
   elixir:
     <<: *client
     build:
-      context: elixir
-      dockerfile: pulsar-elixir/Dockerfile
-      args: [PULSAR_ELIXIR]
-
-  pulsar_ex:
-    <<: *client
-    build:
-      context: elixir
-      dockerfile: pulsar_ex/Dockerfile
-      args: [PULSAR_EX]
-
-  erlang:
-    <<: *client
-    build:
-      context: elixir
-      dockerfile: pulsar-client-erl/Dockerfile
-      args: [PULSAR_CLIENT_ERL]
-
-  stargate:
-    <<: *client
-    build:
-      context: elixir
-      dockerfile: stargate/Dockerfile
-      args: [STARGATE]
+      context: main/elixir
+      args: [CLIENT_VERSION]
 
   go:
     <<: *client
     build:
-      context: go
-      args: [PULSAR_GO]
-
-  # Fills the topics that consumers read, always with the default version of the Go client.
-  filler:
-    <<: *client
-    build: go
+      context: main/go
+      args: [CLIENT_VERSION]
 
   java:
     <<: *client
     build:
-      context: java
-      args: [PULSAR_JAVA]
+      context: main/java
+      args: [CLIENT_VERSION]
+
+  # Clients of the BEAM benchmark.
+  pulsar_ex:
+    <<: *client
+    build:
+      context: beam/pulsar_ex
+      additional_contexts:
+        main-elixir: main/elixir
+      args: [CLIENT_VERSION]
+
+  erlang:
+    <<: *client
+    build:
+      context: beam/pulsar-client-erl
+      additional_contexts:
+        main-elixir: main/elixir
+      args: [CLIENT_VERSION]
+
+  stargate:
+    <<: *client
+    build:
+      context: beam/stargate
+      additional_contexts:
+        main-elixir: main/elixir
+      args: [CLIENT_VERSION]
+
+  # Fills the topics that consumers read, always with the default version of the Go client.
+  filler:
+    <<: *client
+    build: main/go
