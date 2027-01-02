@@ -99,7 +99,10 @@ producer batched elixir: 4.1.2 (1 runs) -> 4.1.3 (1 runs)
 
 Results drift with the state of the machine: run the command again before you trust a difference of a few percent.
 The programs use the current API of each client, so much older versions may not build; for pulsar-elixir, any before
-4.1.0. `mise run compare <base> <new>` compares results files that you already have.
+3.0.0. Its versions before 3.2.0 cannot run the scenarios of `main` with a connection per partition, and those before
+4.1.0 send each acknowledgement on its own, because they cannot group them.
+
+`mise run compare <base> <new>` compares results files that you already have.
 
 ## Client settings
 
